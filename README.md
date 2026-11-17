@@ -94,18 +94,42 @@ python src/run_lofreecp.py --name own100 \
   --data data/own100/own100_instructions__replanned.json
 
 # 4. tidy up
-python src/organize_results.py
+python src/organize_results.py        # results/ -> results/<dataset>/<method>/
+python src/organize_data.py           # data/paired/ -> data/paired/<lineage>/
 ```
 
 Every script resumes if interrupted, and `--dry-run` works without an API key.
 
-## Results folders
+## Folder layout
 
-`results/<dataset>/<method>/`, with datasets `ambik`, `own114`, `own100`, `batch2` and methods
-`binary_nohelp`, `planner`, `knowno_v3`, `knowno_steps`, `lap`, `lofreecp`. A calibration file sits
-with the dataset it calibrates. `results/_superseded/` holds output that is no longer comparable:
-the Groq gpt-oss-120b runs, the old planner pilot format, and the KnowNo plan-step runs on our data
-whose cutoff came from AmbiK's calibration split.
+Both trees are organized by dataset **lineage**, so every repeat, drift probe and calibration file
+of one dataset sits together. Nothing is addressed by its folder: the runners resolve a cached
+result by filename anywhere under `results/` (`find_cache`), and the helper scripts resolve a
+dataset by filename anywhere under `data/paired/`. Reorganizing therefore never forces a paid
+rerun and never breaks a path.
+
+```
+data/paired/<lineage>/        results/<dataset>/<method>/
+  final330/   current headline: final_330 (330 pairs) = calib330_36 + test330_294
+              plus dataset_final_330.xlsx, the human-readable datasheet
+  final252/   the 252-pair set (original_102 + blind_150)
+  final102/   the 102-pair set and its calibration, used for the 8-run study
+  templates/  tmpl_a..c, tmpl_all, and the two failed pilots (pilot_v2, pilot_v3)
+  optionB/    the optionB_54 line
+  dev/        early group and pilot sets nothing current depends on
+```
+
+Datasets in `results/`: `ambik`, `final330`, `final252`, `final102`, `optionB`, `pilot68`,
+`templates`, `screening`, `own100`, `own114`, `batch2`. Methods: `binary_nohelp`, `planner`,
+`knowno_v3`, `knowno_steps`, `lap`, `lofreecp`, `screen`. A calibration file sits with the dataset
+it calibrates. `results/_superseded/` holds output that is no longer comparable: the Groq
+gpt-oss-120b runs, the old planner pilot format, and the KnowNo plan-step runs on our data whose
+cutoff came from AmbiK's calibration split. `results/_dryrun/` holds dry-run output, which is not a
+result and is never filed as one.
+
+Everything under `data/ambik/` and every `*ambik*` path under `results/` is gitignored pending the
+AmbiK licence check. The rule matches on the name anywhere in the path, not on a directory, because
+the runs land in several places.
 
 ## Bias controls
 

@@ -180,3 +180,73 @@ AUROC columns are immune to all of the labelling items, because they never read 
    is between datasets under one implementation, which is what the claim needs.
 4. Report the deviations we could not avoid: gpt-4o-mini backbone, a judge model for the true
    option, no perception-based feasibility, and OpenAI embeddings in place of FastText.
+
+---
+
+## The "LAP shift", resolved 2026-11-16: it was a cross-day comparison, not a method problem
+
+### What looked wrong
+
+Re-running the corrected 102-pair dataset moved LAP from 0.5073 to 0.4608, a shift of 0.0465 at
+t = 5.02 with no overlap between the two sets of four runs. KnowNo on the same generations moved
+0.0307 but its run sets overlapped (t = 1.47), so it looked like LAP alone had broken. The
+affordance diagnostics were identical across both passes (a_pr mean 0.911-0.922 old against
+0.915-0.919 new, a_c zero options 110-123/816 against 107-129/816, qhat 0.947539 both), so nothing
+in LAP's own machinery had changed.
+
+### The proximate cause
+
+On the 400 unchanged CLEAR item-runs, the flattened runner-up distribution moved:
+
+| band | old pass | new pass | change |
+|---|---|---|---|
+| at the probability floor (<0.005) | 85 | 56 | **-29** |
+| below the 0.075 cut | 114 | 115 | +1 |
+| just above the cut | 62 | 71 | +9 |
+| well above the cut | 139 | 158 | +19 |
+
+Median runner-up went 0.0782 to 0.1405; false alarms on the clear half went 50.2% to 57.2%. So the
+OPTION GENERATOR started producing a real competing candidate for about 29 clear items that
+previously had none. Both methods read the same generation, and LAP amplifies it roughly 2x through
+the multiplicative affordance, which is why LAP crossed significance and KnowNo did not.
+
+### The actual cause: the two passes are on different days
+
+File timestamps (UTC) on the generated test files:
+
+    Nov 15  22:31-23:30   our final102    OLD pass
+    Nov 16  06:07-07:10   ambik200 r1-r4  the AmbiK BASELINE, 0.5390
+    Nov 16  20:30-22:56   our final102b   NEW pass, all 8 KnowNo runs
+    Nov 16  22:16         ambik200_drift  the drift probe, 0.5400
+
+**The drift probe was invalid as written.** It compared AmbiK at Nov 16 06:07 against AmbiK at
+Nov 16 22:16: a same-day 16-hour gap. The window the two passes of our own dataset straddle is
+Nov 15 23:30 to Nov 16 20:30, and there is NO AmbiK measurement from Nov 15, so that window was
+never tested. The conclusion recorded at the time ("the model did NOT drift, cross-date comparison
+is valid") does not follow from the test that was run.
+
+### Why the headline survives anyway
+
+Both sides of the reported comparison sit inside Nov 16, and Nov 16 is verified stable on both:
+
+    ours   r1-r4 (20:30-21:29) mean 0.4228 sd 0.0339
+           r5-r8 (22:31-22:56) mean 0.4204 sd 0.0260
+           difference 0.0024, SE 0.0214, t = 0.11            stable
+    AmbiK  baseline (06:07-06:29) mean 0.5388 sd 0.0256
+           probe    (22:16)       0.5400 = 0.05 sd out       stable
+
+So ours-Nov-16-evening against AmbiK-Nov-16-morning is a within-window comparison and the
++0.1174 gap stands.
+
+### Consequences
+
+1. **The Nov 15 `final102*` results are retired.** They were measured on a night when nothing else
+   was, so they cannot be compared to any AmbiK number. They are not evidence of anything and must
+   not appear in the paper, including as a "before" column.
+2. **LAP is cleared.** There was never a LAP-specific defect. Its numbers can be used, subject to
+   the a_perc deviation already documented.
+3. **Every runner must record the model's `system_fingerprint` and a UTC timestamp per run.** This
+   whole investigation was needed only because neither was stored. A fingerprint would have answered
+   it in seconds, and a stored timestamp would have stopped the invalid probe being written.
+4. **Comparisons must be same-window from now on.** Any future AmbiK-vs-ours claim re-measures both
+   sides in one sitting, and the window is recorded alongside the numbers.

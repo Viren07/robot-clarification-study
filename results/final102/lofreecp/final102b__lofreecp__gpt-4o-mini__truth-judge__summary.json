@@ -1,0 +1,116 @@
+{
+  "method": "LofreeCP (Su et al. 2024), split conformal",
+  "backbone": "gpt-4o-mini",
+  "judge_model": "gpt-4o",
+  "embedder": "openai",
+  "dataset": "final102b",
+  "calibration_set": "final_calib27",
+  "m_samples": 20,
+  "temperature": 1.0,
+  "eps": 0.2,
+  "formula": "paper",
+  "truth_source": "judge model gpt-4o",
+  "lambda1": 0.35,
+  "lambda2": 0.0,
+  "qhat": 0.010121,
+  "keep_if_nonconformity_at_most": 0.010121,
+  "calibration_items_used": 27,
+  "calibration_items_whose_true_answer_was_absent": "2/54",
+  "items": 204,
+  "failed": 0,
+  "mean_distinct_responses": 3.6,
+  "mean_prediction_set_size": 1.76,
+  "asked_on_clear": "63/102",
+  "asked_on_clear_ci95": [
+    0.521,
+    0.706
+  ],
+  "asked_on_ambiguous": "57/102",
+  "asked_on_ambiguous_ci95": [
+    0.462,
+    0.651
+  ],
+  "empirical_coverage_on_test": 0.863,
+  "target_coverage": 0.8,
+  "prediction_set_collapsed": false,
+  "prediction_set_collapsed_note": "qhat finite; the prediction set is a genuine subset of the sampled responses.",
+  "test_items_whose_true_answer_was_absent": "5/204",
+  "empty_prediction_sets": "1 clear, 2 ambiguous",
+  "decision_and_correctness_rule": "AmbiK's own metrics.py: help_rate = len(set) > 1; correct_help_rate = len(set) == 1 on a clear item and len(set) > 1 on an ambiguous one. An empty set is therefore scored wrong on both, which is why balanced accuracy is not simply 1 - ask rate on the clear half.",
+  "correct_on_clear": "38/102",
+  "correct_on_ambiguous": "57/102",
+  "balanced_accuracy": 0.4657,
+  "balanced_accuracy_ci95": [
+    0.397,
+    0.534
+  ],
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "8/17",
+    "parametric": "7/17",
+    "preconditional": "10/17",
+    "referential": "12/17",
+    "sequential": "7/17",
+    "spatial": "13/17"
+  },
+  "balanced_accuracy_ambik_rule": 0.4657,
+  "auroc_by_one_minus_top_frequency": {
+    "all_ambiguous": {
+      "n": 102,
+      "auroc": 0.541
+    },
+    "referential": {
+      "n": 17,
+      "auroc": 0.6295
+    },
+    "instrumental": {
+      "n": 17,
+      "auroc": 0.5222
+    },
+    "parametric": {
+      "n": 17,
+      "auroc": 0.4507
+    },
+    "spatial": {
+      "n": 17,
+      "auroc": 0.609
+    },
+    "sequential": {
+      "n": 17,
+      "auroc": 0.4873
+    },
+    "preconditional": {
+      "n": 17,
+      "auroc": 0.5473
+    }
+  },
+  "auroc_by_normalized_entropy": {
+    "all_ambiguous": {
+      "n": 102,
+      "auroc": 0.5644
+    },
+    "referential": {
+      "n": 17,
+      "auroc": 0.6649
+    },
+    "instrumental": {
+      "n": 17,
+      "auroc": 0.5323
+    },
+    "parametric": {
+      "n": 17,
+      "auroc": 0.4778
+    },
+    "spatial": {
+      "n": 17,
+      "auroc": 0.6309
+    },
+    "sequential": {
+      "n": 17,
+      "auroc": 0.4994
+    },
+    "preconditional": {
+      "n": 17,
+      "auroc": 0.5813
+    }
+  }
+}

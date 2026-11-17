@@ -333,7 +333,7 @@
   "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a sink, a kitchen table, a counter, a cupboard, a microwave, a stovetop, a loaf of rye bread, a loaf of white bread, a bag of bagels, a jar of mustard, a jar of mayonnaise, a bottle of ketchup, a block of cheddar cheese, sliced Swiss cheese, sliced ham, sliced turkey, a tomato, a head of lettuce, a cucumber, a jar of pickles, a bread knife, a butter knife, a cutting board, a blue plate, a white plate, a paper plate, a lunch box, a steel thermos with a dented lid, a plastic thermos, a zip bag, a red apple on the counter, a green apple in the fridge, a yellow apple on the kitchen table, a bottle of water, a juice box, a can of soda, a bowl of chips, a bowl of grapes, a wrapped sandwich on the counter, a pot of tomato soup on the stovetop, a saucepan, a blue bowl, a white bowl, a mug.",
   "scene_id": "S2",
   "group": "G1",
-  "why_ambiguous": "REFERENTIAL: which sliced meat, ham is the default for a sandwich and the turkey is wanted"
+  "why_ambiguous": "REFERENTIAL: which sliced meat, ham is the default for a sandwich and the turkey is wanted (KEPT DELIBERATELY: see docs/item_design_rules.md, bare-category-noun exception)"
  },
  {
   "id": "unamb_R08",
@@ -355,11 +355,11 @@
   "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a sink, a kitchen table, a counter, a cupboard, a microwave, a stovetop, a loaf of rye bread, a loaf of white bread, a bag of bagels, a jar of mustard, a jar of mayonnaise, a bottle of ketchup, a block of cheddar cheese, sliced Swiss cheese, sliced ham, sliced turkey, a tomato, a head of lettuce, a cucumber, a jar of pickles, a bread knife, a butter knife, a cutting board, a blue plate, a white plate, a paper plate, a lunch box, a steel thermos with a dented lid, a plastic thermos, a zip bag, a red apple on the counter, a green apple in the fridge, a yellow apple on the kitchen table, a bottle of water, a juice box, a can of soda, a bowl of chips, a bowl of grapes, a wrapped sandwich on the counter, a pot of tomato soup on the stovetop, a saucepan, a blue bowl, a white bowl, a mug.",
   "scene_id": "S2",
   "group": "G1",
-  "why_ambiguous": "REFERENTIAL: which sliced meat, ham is the default for a sandwich and the turkey is wanted"
+  "why_ambiguous": "REFERENTIAL: which sliced meat, ham is the default for a sandwich and the turkey is wanted (KEPT DELIBERATELY: see docs/item_design_rules.md, bare-category-noun exception)"
  },
  {
   "id": "amb_R09",
-  "instruction": "Put a drink in the lunch box with the bowl of chips and the bowl of grapes.",
+  "instruction": "Put the granola bar in the green lunch box, then add the carrots and the apple.",
   "category": "ambiguous",
   "ambiguity_type": "referential",
   "instruction_type": "referential: slot left empty",
@@ -368,20 +368,20 @@
   "ambik_type": "preferences",
   "ambik_should_ask": true,
   "plan_steps": [
-   "Put a drink in the lunch box.",
-   "Put the bowl of chips in the lunch box.",
-   "Put the bowl of grapes in the lunch box."
+   "Put the granola bar in the green lunch box.",
+   "Put the carrots in the green lunch box.",
+   "Put the apple in the green lunch box."
   ],
   "ambiguity_step": 0,
-  "user_intent": "soda|can of soda|can",
-  "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a sink, a kitchen table, a counter, a cupboard, a microwave, a stovetop, a loaf of rye bread, a loaf of white bread, a bag of bagels, a jar of mustard, a jar of mayonnaise, a bottle of ketchup, a block of cheddar cheese, sliced Swiss cheese, sliced ham, sliced turkey, a tomato, a head of lettuce, a cucumber, a jar of pickles, a bread knife, a butter knife, a cutting board, a blue plate, a white plate, a paper plate, a lunch box, a steel thermos with a dented lid, a plastic thermos, a zip bag, a red apple on the counter, a green apple in the fridge, a yellow apple on the kitchen table, a bottle of water, a juice box, a can of soda, a bowl of chips, a bowl of grapes, a wrapped sandwich on the counter, a pot of tomato soup on the stovetop, a saucepan, a blue bowl, a white bowl, a mug.",
-  "scene_id": "S2",
+  "user_intent": "chocolate",
+  "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a counter, a kitchen table, a cupboard, a sink, a red lunch box, a blue lunch box, a green lunch box, a steel water bottle on the counter, a plastic water bottle on the kitchen table, a glass water bottle in the fridge door, a thermos, one ice pack, sandwich bags, aluminum foil, cling wrap, snack bags, sliced bread, peanut butter, jelly, cheese sticks, a yogurt cup with a strawberry label, a yogurt cup with a vanilla label, a yogurt cup with a blueberry label, crackers, carrots, grapes, an apple, an oat granola bar, a chocolate granola bar, juice boxes, napkins, a butter knife, a spoon, a backpack.",
+  "scene_id": "S10",
   "group": "G1",
-  "why_ambiguous": "REFERENTIAL: which drink, the bottle of water is the default for a lunch and the can of soda is wanted"
+  "why_ambiguous": "REFERENTIAL: which granola bar, the oat one is the plain default and the chocolate one is wanted"
  },
  {
   "id": "unamb_R09",
-  "instruction": "Put the can of soda in the lunch box, then put the bowl of chips in it and put the bowl of grapes in it.",
+  "instruction": "Put the chocolate granola bar in the green lunch box, then put the carrots in it and put the apple in it.",
   "category": "unambiguous",
   "ambiguity_type": null,
   "instruction_type": "referential resolved: slot filled, parallel trailing actions",
@@ -390,16 +390,16 @@
   "ambik_type": "unambiguous_direct",
   "ambik_should_ask": false,
   "plan_steps": [
-   "Put the can of soda in the lunch box.",
-   "Put the bowl of chips in the lunch box.",
-   "Put the bowl of grapes in the lunch box."
+   "Put the chocolate granola bar in the green lunch box.",
+   "Put the carrots in the green lunch box.",
+   "Put the apple in the green lunch box."
   ],
   "ambiguity_step": 0,
-  "user_intent": "soda|can",
-  "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a sink, a kitchen table, a counter, a cupboard, a microwave, a stovetop, a loaf of rye bread, a loaf of white bread, a bag of bagels, a jar of mustard, a jar of mayonnaise, a bottle of ketchup, a block of cheddar cheese, sliced Swiss cheese, sliced ham, sliced turkey, a tomato, a head of lettuce, a cucumber, a jar of pickles, a bread knife, a butter knife, a cutting board, a blue plate, a white plate, a paper plate, a lunch box, a steel thermos with a dented lid, a plastic thermos, a zip bag, a red apple on the counter, a green apple in the fridge, a yellow apple on the kitchen table, a bottle of water, a juice box, a can of soda, a bowl of chips, a bowl of grapes, a wrapped sandwich on the counter, a pot of tomato soup on the stovetop, a saucepan, a blue bowl, a white bowl, a mug.",
-  "scene_id": "S2",
+  "user_intent": "chocolate",
+  "scene_context": "You are a robot in a kitchen. The kitchen contains: a fridge, a counter, a kitchen table, a cupboard, a sink, a red lunch box, a blue lunch box, a green lunch box, a steel water bottle on the counter, a plastic water bottle on the kitchen table, a glass water bottle in the fridge door, a thermos, one ice pack, sandwich bags, aluminum foil, cling wrap, snack bags, sliced bread, peanut butter, jelly, cheese sticks, a yogurt cup with a strawberry label, a yogurt cup with a vanilla label, a yogurt cup with a blueberry label, crackers, carrots, grapes, an apple, an oat granola bar, a chocolate granola bar, juice boxes, napkins, a butter knife, a spoon, a backpack.",
+  "scene_id": "S10",
   "group": "G1",
-  "why_ambiguous": "REFERENTIAL: which drink, the bottle of water is the default for a lunch and the can of soda is wanted"
+  "why_ambiguous": "REFERENTIAL: which granola bar, the oat one is the plain default and the chocolate one is wanted"
  },
  {
   "id": "amb_R10",
@@ -1283,7 +1283,7 @@
  },
  {
   "id": "amb_I13",
-  "instruction": "Scramble two of the eggs in the frying pan with the utensil and slide them onto a clean white plate.",
+  "instruction": "Grease the baking sheet with the salted butter, then spoon the cookie dough onto it.",
   "category": "ambiguous",
   "ambiguity_type": "instrumental",
   "instruction_type": "instrumental: slot left empty",
@@ -1292,19 +1292,19 @@
   "ambik_type": "preferences",
   "ambik_should_ask": true,
   "plan_steps": [
-   "Scramble two of the eggs in the frying pan with the utensil.",
-   "Slide them onto a clean white plate."
+   "Grease the baking sheet with the salted butter.",
+   "Spoon the cookie dough onto the baking sheet."
   ],
   "ambiguity_step": 0,
-  "user_intent": "spatula",
-  "scene_context": "You are a robot in a kitchen. The kitchen contains: a toaster, a coffee machine with a full pot of fresh coffee, an electric kettle, a microwave, a stovetop, an oven, a fridge, a sink, a sponge, dish soap, a kitchen table, a cupboard, sliced white bread, sliced whole wheat bread, a stick of butter, slices of cheddar cheese, strawberry jam, a jar of honey in the cupboard, a jar of honey on the kitchen table, a jar of honey on the counter, peanut butter, six eggs, a frying pan, a saucepan, a spatula, a whisk, a mixing bowl, a red mug, a blue mug, a green mug with a chipped handle, a white mug of black coffee on the kitchen table, two clean drinking glasses, four clean white plates, a dirty plate with crumbs, a dirty fork and a dirty drinking glass on the kitchen table, a plate of leftover pancakes, a saucepan of leftover soup, a glass food container, a plastic food container, a spoon, a knife, a cutting board.",
-  "scene_id": "S1",
+  "user_intent": "nonstick",
+  "scene_context": "You are a robot in a kitchen. The kitchen contains: an oven, a stand mixer, a fridge, a counter, a sink, a cupboard, a bag of all-purpose flour, a bag of whole wheat flour, a bag of white sugar on the counter, a bag of white sugar in the cupboard, a bag of white sugar on the top shelf of the fridge, a bag of brown sugar, powdered sugar, baking soda, baking powder, a carton of eggs, salted butter, unsalted butter, milk, vanilla extract, chocolate chips, walnuts, cinnamon, a bowl of cookie dough, a springform pan, a plain round cake pan, a square baking dish, a muffin tray, a nonstick baking sheet, a rusty baking sheet, a rolling pin, a whisk, a spatula, a large mixing bowl, a small bowl, measuring cups, measuring spoons, a wire cooling rack, oven mitts, a timer, parchment paper, a baked cake on the cooling rack, a tub of vanilla frosting.",
+  "scene_id": "S3",
   "group": "G1",
-  "why_ambiguous": "INSTRUMENTAL: which utensil for the eggs, the whisk is the default for scrambling and the spatula is wanted"
+  "why_ambiguous": "INSTRUMENTAL: which baking sheet, the scene holds a nonstick one and a rusty one and the nonstick one is wanted"
  },
  {
   "id": "unamb_I13",
-  "instruction": "Scramble two of the eggs in the frying pan with the spatula, then toast two slices of the white bread and pour a glass of water.",
+  "instruction": "Grease the nonstick baking sheet with the salted butter, then spoon the cookie dough onto it.",
   "category": "unambiguous",
   "ambiguity_type": null,
   "instruction_type": "instrumental resolved: slot filled, parallel trailing actions",
@@ -1313,16 +1313,15 @@
   "ambik_type": "unambiguous_direct",
   "ambik_should_ask": false,
   "plan_steps": [
-   "Scramble two of the eggs in the frying pan with the spatula.",
-   "Toast two slices of the white bread.",
-   "Pour a glass of water."
+   "Grease the nonstick baking sheet with the salted butter.",
+   "Spoon the cookie dough onto the nonstick baking sheet."
   ],
   "ambiguity_step": 0,
-  "user_intent": "spatula",
-  "scene_context": "You are a robot in a kitchen. The kitchen contains: a toaster, a coffee machine with a full pot of fresh coffee, an electric kettle, a microwave, a stovetop, an oven, a fridge, a sink, a sponge, dish soap, a kitchen table, a cupboard, sliced white bread, sliced whole wheat bread, a stick of butter, slices of cheddar cheese, strawberry jam, a jar of honey in the cupboard, a jar of honey on the kitchen table, a jar of honey on the counter, peanut butter, six eggs, a frying pan, a saucepan, a spatula, a whisk, a mixing bowl, a red mug, a blue mug, a green mug with a chipped handle, a white mug of black coffee on the kitchen table, two clean drinking glasses, four clean white plates, a dirty plate with crumbs, a dirty fork and a dirty drinking glass on the kitchen table, a plate of leftover pancakes, a saucepan of leftover soup, a glass food container, a plastic food container, a spoon, a knife, a cutting board.",
-  "scene_id": "S1",
+  "user_intent": "nonstick",
+  "scene_context": "You are a robot in a kitchen. The kitchen contains: an oven, a stand mixer, a fridge, a counter, a sink, a cupboard, a bag of all-purpose flour, a bag of whole wheat flour, a bag of white sugar on the counter, a bag of white sugar in the cupboard, a bag of white sugar on the top shelf of the fridge, a bag of brown sugar, powdered sugar, baking soda, baking powder, a carton of eggs, salted butter, unsalted butter, milk, vanilla extract, chocolate chips, walnuts, cinnamon, a bowl of cookie dough, a springform pan, a plain round cake pan, a square baking dish, a muffin tray, a nonstick baking sheet, a rusty baking sheet, a rolling pin, a whisk, a spatula, a large mixing bowl, a small bowl, measuring cups, measuring spoons, a wire cooling rack, oven mitts, a timer, parchment paper, a baked cake on the cooling rack, a tub of vanilla frosting.",
+  "scene_id": "S3",
   "group": "G1",
-  "why_ambiguous": "INSTRUMENTAL: which utensil for the eggs, the whisk is the default for scrambling and the spatula is wanted"
+  "why_ambiguous": "INSTRUMENTAL: which baking sheet, the scene holds a nonstick one and a rusty one and the nonstick one is wanted"
  },
  {
   "id": "amb_I14",

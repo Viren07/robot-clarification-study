@@ -3,7 +3,8 @@
 The run scripts all write into results/ root, so this is run after any batch of runs instead of
 moving files by hand. It is idempotent: files already in the right place stay put.
 
-Datasets: ambik, own114, own100, batch2
+Datasets: ambik, final330, final252, final102, optionB, pilot68, templates,
+          screening, own100, own114, batch2
 Methods:  binary_nohelp, planner, knowno_steps (the AmbiK plan-step port, "as released"),
           knowno_v3 (faithful KnowNo), lap, lofreecp
 A calibration file lives with the dataset it calibrates, in that method's folder.
@@ -18,14 +19,40 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 KEEP_DIRS = {"_superseded", "DRYRUN"}
+NO_METHOD_OK = set()
 
 # (substring, dataset). First match wins, so the more specific patterns come first.
+# Datasets are grouped by LINEAGE, not by individual run name: every repeat, drift probe and
+# calibration file of one dataset lands in that dataset's folder, so a lineage can be read in
+# one place. final330 is the current headline dataset.
 DATASETS = [
     ("knowno_steps_calibration", "ambik"),   # v1 calibrated only on AmbiK's calib_100
     ("own100_batch2", "batch2"), ("batch2__", "batch2"),
     ("own_calib100", "own100"), ("own100", "own100"),
     ("own114", "own114"),
-    ("ambik_calib100", "ambik"), ("ambik_sample200", "ambik"), ("ambik100", "ambik"), ("ambik", "ambik"),
+    ("ambik_calib100", "ambik"), ("ambik_sample200", "ambik"),
+    ("ambik200", "ambik"), ("ambik100", "ambik"), ("ambik", "ambik"),
+
+    # current headline dataset: 330 pairs, split into calib330_36 + test330_294
+    ("final294", "final330"), ("calib330_36", "final330"), ("final330", "final330"),
+
+    ("final252", "final252"),
+
+    # the 102-pair line, including the 8-run study (final102b_r2..r8) and its calibration
+    ("final102", "final102"), ("final_calib27", "final102"),
+
+    ("optionB", "optionB"),
+    ("pilot68", "pilot68"),
+
+    # template development: the pilots that failed and the four screened batches
+    ("tmpl", "templates"), ("pilotv2", "templates"), ("pilotv3", "templates"),
+
+    # item screening and rewrites, not dataset-level runs
+    ("screen", "screening"), ("rewrite3", "screening"), ("r08rev", "screening"),
+    ("clrtest", "screening"),
+    ("batch3", "screening"), ("batch4", "screening"), ("batch5", "screening"),
+    ("batch6", "screening"),
+    ("group1", "screening"), ("group2", "screening"), ("group3", "screening"),
 ]
 METHODS = [
     ("knowno_steps_calibration", "knowno_steps"),
@@ -33,6 +60,8 @@ METHODS = [
     ("__lap_", "lap"), ("lofreecp", "lofreecp"),
     ("planner", "planner"),
     ("nohelp_binary", "binary_nohelp"), ("binary", "binary_nohelp"), ("nohelp", "binary_nohelp"),
+    # item-screening output: a per-item score file, kept with the dataset it screened
+    ("__screen__", "screen"),
 ]
 # Output no longer comparable to anything current, kept for the record only.
 SUPERSEDED = [
@@ -69,6 +98,10 @@ def main():
             dst = RESULTS / "_superseded" / p.name
         elif ds and me:
             dst = RESULTS / ds / me / p.name
+        elif ds in NO_METHOD_OK and ds:
+            # screening output is a per-item score file, not a method run, so it has no
+            # method token in its name. File it at the dataset level rather than skipping.
+            dst = RESULTS / ds / p.name
         else:
             skipped.append(str(rel))
             continue

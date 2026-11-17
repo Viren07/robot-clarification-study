@@ -116,3 +116,7 @@ PAIRS = [
 # Group 3 expansion: 8 more test pairs, families chosen to not repeat the ones above.
 from pairs_group3_more import PAIRS as _MORE
 PAIRS = PAIRS + [p for p in _MORE if p["sub"] == "sequential"]
+
+# 2026-11-16 expansion toward 42 pairs per sub-type (252 pairs total), scenes S11-S31. No screening.
+from pairs_sequential_exp import PAIRS as _EXP
+PAIRS = PAIRS + [p for p in _EXP if p["sub"] == "sequential"]

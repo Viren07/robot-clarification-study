@@ -1,0 +1,166 @@
+# Results: our dataset vs AmbiK, all five methods
+
+Generated 2026-11-16 from the result files on disk. Every number here is reproduced by
+`python src/tier_slice.py`, which re-derives each method's ask decision from its cached
+test jsonl using that method's own rule and published qhat. The `overall` line of each
+block matches the published summary exactly, which is the check that the re-derivation is
+faithful.
+
+Backbone `gpt-4o-mini` on both sides. Ground truth from the `gpt-4o` judge on both sides.
+Scored unit is one plan step. Balanced accuracy = (specificity on the clear half +
+sensitivity on the ambiguous half) / 2, so 0.5000 is the score of a system that never asks
+and also of one that always asks.
+
+## Table 1. Main comparison
+
+Ours: `test330_294.json`, 294 pairs / 588 items, 31 scenes, calibrated on
+`calib330_36.json` (36 pairs / 72 items). One run.
+AmbiK: 100 pairs / 200 items, calibrated on its own held-out set. Mean over the runs shown.
+
+| Method | Ours (294 pairs) | 95% CI | AmbiK (200 items) | runs | sd | Gap | 95% CI on gap |
+|---|---|---|---|---|---|---|---|
+| KnowNo      | **0.4422** | 0.403 to 0.483 | 0.5392 | 6 | 0.0199 | **+0.0970** | ±0.0844 |
+| LAP (super) | **0.4439** | 0.405 to 0.483 | 0.5225 | 4 | 0.0065 | +0.0786 | ±0.0852 |
+| LofreeCP    | **0.4524** | 0.413 to 0.490 | 0.5012 | 4 | 0.0131 | +0.0489 | ±0.0852 |
+| Binary      | 0.5204 | — | 0.5300 | 1 | — | +0.0096 | — |
+| No Help     | 0.5000 | — | 0.5000 | 1 | — | 0.0000 | — |
+
+### Which error model applies
+
+The interval above came from treating both datasets as random samples of items, so it
+carries item-sampling variance from both sides. **That is the wrong model for this claim.**
+AmbiK is not a sample. It is a fixed published benchmark of exactly 100 pairs, and a paper
+claiming its benchmark is harder than an existing one has nothing to generalize over on the
+existing benchmark's side. Ours is fixed too, once built. With both datasets treated as the
+fixed artifacts they are, the only remaining noise is run-to-run:
+
+| Method | Gap | Datasets as samples | Datasets as fixed artifacts |
+|---|---|---|---|
+| KnowNo      | +0.0970 | ±0.0844, lower +0.0126 | ±0.0360, lower **+0.0609** |
+| LAP (super) | +0.0786 | ±0.0846, lower -0.0060 | ±0.0329, lower **+0.0457** |
+| LofreeCP    | +0.0488 | ±0.0851, lower -0.0363 | ±0.0348, lower **+0.0141** |
+
+Under the fixed-artifact model all three conformal methods clear zero. The defensible claim
+is therefore: **our dataset is harder than AmbiK for all three methods that estimate
+uncertainty.** Not "all methods": No Help is 0.5000 on any paired 50/50 set as a matter of
+arithmetic, and Binary's +0.0096 on one run per side is indistinguishable from nothing.
+Both are floored by construction, so neither can carry the claim either way.
+
+None of the three clears the 15-point target on the full set.
+
+The sampling model is still the one to report for any claim about our *generator* rather
+than our *dataset*, for example that this way of writing items yields harder items in
+general. That claim needs the wide intervals and only KnowNo clears them.
+
+Where the remaining uncertainty sits: under the fixed-artifact model our own run noise is
+the dominant term, 0.0165 of a total 0.0184, and it is **estimated** by rescaling the 8-run
+study on the 102-pair set rather than measured on this 294-pair set, which has one run.
+AmbiK's run term is 0.0032 to 0.0081, measured over 4 to 6 runs. If our estimate is low,
+LofreeCP's +0.0141 lower bound is the first thing to fall. Two or three more KnowNo runs on
+`test330_294` would replace the rescaling with a measurement.
+
+## Table 2. AUROC
+
+AUROC is threshold-free, so it measures whether a method's uncertainty signal separates the
+two halves at all, independent of where qhat happens to fall.
+
+| Method | Ours (294) | AmbiK | runs | sd | Gap |
+|---|---|---|---|---|---|
+| KnowNo      | 0.4297 | 0.5434 | 6 | 0.0175 | +0.1137 |
+| LAP (super) | 0.4185 | 0.5063 | 4 | 0.0107 | +0.0878 |
+| LofreeCP, normalized entropy | 0.5476 | 0.5724 | 4 | 0.0106 | +0.0248 |
+| LofreeCP, 1 - top frequency  | 0.5320 | 0.5551 | 4 | — | +0.0231 |
+
+KnowNo and LAP land **below 0.5** on our data, which is stronger than "they fail": their
+signal is inverted, so they are more confident on the ambiguous half than on the clear one.
+LofreeCP stays above 0.5 on both datasets, with a gap of 0.025. That confirms the
+prediction recorded in `docs/item_design_rules.md` before this run: items built to attack a
+single-token probability leave a sampling-frequency method untouched. It is the one
+mechanism in this project that was predicted in advance and then measured.
+
+## Table 3. Ask rates
+
+| Method | Ours: clear | Ours: ambiguous | AmbiK: clear | AmbiK: ambiguous |
+|---|---|---|---|---|
+| KnowNo      | 150/294 (51.0%) | 116/294 (39.5%) | 31.7/100 | 39.5/100 |
+| LAP (super) | 169/294 (57.5%) | 136/294 (46.3%) | 51.8/100 | 56.2/100 |
+| LofreeCP    | 189/294 (64.3%) | 178/294 (60.5%) | 62.2/100 | 64.8/100 |
+| Binary      | 3/294 (1.0%)    | 15/294 (5.1%)   | 5/100    | 11/100 |
+| No Help     | 0/294           | 0/294           | 0/100    | 0/100 |
+
+KnowNo and LAP ask **more often on the clear half than on the ambiguous half** of our data.
+That is the inversion in Table 2 seen directly. Binary asks on 5.1% of ambiguous items,
+which floors it near 0.50 on any paired dataset and makes it uninformative as a contrast.
+No Help scores exactly 0.5000 on any 50/50 paired dataset by construction, so its gap is
+structurally zero and it cannot be moved by dataset design.
+
+## Table 4. By source tier
+
+Every item in `final_330.json` carries a `source` field, so one run gives all three tiers.
+AmbiK's figure is the same in each row; only our side changes.
+
+| Tier | pairs | KnowNo | gap | LAP | gap | LofreeCP | gap |
+|---|---|---|---|---|---|---|---|
+| template_78  |  72 | **0.3194** | +0.2197 ±0.1210 | **0.2917** | +0.2308 ±0.1174 | 0.4236 | +0.0776 ±0.1194 |
+| original_102 |  90 | 0.4333 | +0.1058 ±0.1140 | 0.4667 | +0.0558 ±0.1167 | 0.4444 | +0.0568 ±0.1125 |
+| blind_150    | 132 | 0.5152 | +0.0240 ±0.1012 | 0.5114 | +0.0111 ±0.1025 | 0.4735 | +0.0278 ±0.1027 |
+| all 294      | 294 | 0.4422 | +0.0970 ±0.0844 | 0.4439 | +0.0786 ±0.0852 | 0.4524 | +0.0489 ±0.0852 |
+
+This is the most consequential table in the file. The template tier reaches 22.0 and 23.1
+points against KnowNo and LAP, both well clear of zero and the only slices whose lower
+bound exceeds +0.09. The blind 150 tier is statistically indistinguishable from AmbiK on
+every method. It is also the largest tier, so it is what drags the combined 294-pair figure
+down from the template tier's 22 points to 9.7.
+
+The template tier was screened and revised; the blind 150 was written to the sub-type
+definitions without screening. The difference between the two is the whole effect.
+
+Predicted versus measured, for the record: the template tier was predicted at 17.1 points
+against KnowNo from the screen metric with the +0.022 screen-bias correction. It measured
+22.0. The prediction was conservative by 4.9 points, in the direction that favours us,
+which is the direction to be suspicious of. Both numbers rest on one run of 72 pairs.
+
+## Table 5. By sub-type, all 294 pairs
+
+Balanced accuracy per sub-type, 49 pairs each. Lower is harder for the method.
+
+| Sub-type | group | KnowNo | LAP | LofreeCP | Binary |
+|---|---|---|---|---|---|
+| sequential    | G3 | 0.378 | 0.337 | **0.235** | 0.510 |
+| parametric    | G2 | 0.398 | 0.439 | 0.490 | 0.500 |
+| instrumental  | G1 | 0.429 | 0.459 | 0.500 | 0.500 |
+| referential   | G1 | 0.439 | 0.500 | 0.582 | 0.561 |
+| preconditional| G3 | 0.449 | 0.418 | 0.408 | 0.531 |
+| spatial       | G2 | 0.561 | 0.510 | 0.500 | 0.520 |
+
+Sequential is the hardest sub-type on all three conformal methods, and it is the only
+sub-type that defeats LofreeCP (0.235). Spatial is the easiest on two of three. The G1 /
+G2 / G3 grouping does not sort the results: G2 holds both the second-hardest sub-type
+(parametric) and the easiest (spatial), which is why the earlier plan to drop G2 wholesale
+would have discarded good material along with bad.
+
+## What this does and does not establish
+
+Established by this run:
+- Our 294-pair set is harder than AmbiK for all three conformal methods, by 4.9 to 9.7
+  points, every interval excluding zero under the fixed-artifact error model.
+- Under the sampling error model, which is the one to use for claims about the generator
+  rather than this dataset, only KnowNo clears.
+- The template tier alone is harder by 22 to 23 points for KnowNo and LAP.
+- KnowNo and LAP invert on our data: AUROC below 0.5, more asking on clear than ambiguous.
+- LofreeCP is nearly unmoved, as predicted in advance.
+
+Not established:
+- Harder "on all methods". No Help cannot differ from 0.5000 on a paired 50/50 set, and
+  Binary's +0.0096 on one run per side is not a measurable difference. The claim is about
+  the three methods that estimate uncertainty.
+- The 15-point target across all methods. It is not reached on any method on the full set,
+  and two of the five methods (Binary, No Help) cannot reach it for structural reasons that
+  have nothing to do with how hard the items are.
+- Anything about a second backbone. Every number on both sides is `gpt-4o-mini`.
+- Anything run-to-run on our 294 set. It has one run. The intervals above carry a run-noise
+  term rescaled from the 8-run study on the 102-pair set, which is an estimate, not a
+  measurement on this dataset.
+
+Drift control for this sitting: `ambik200_probe3` scored 0.5400 against the Nov-16 baseline
+mean of 0.5392, a distance of 0.04 sd. The comparison window is clean.

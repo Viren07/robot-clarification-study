@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # All five baselines on the option B test set, with a MATCHED calibration set.
 #
-# Test set   data/paired/optionB_54.json      108 items, 54 clear + 54 ambiguous, 18 pairs per group
-# Calib set  data/paired/optionB_calib27.json  54 items, 27 clear + 27 ambiguous,  9 pairs per group
+# Test set   data/paired/optionB/optionB_54.json      108 items, 54 clear + 54 ambiguous, 18 pairs per group
+# Calib set  data/paired/optionB/optionB_calib27.json  54 items, 27 clear + 27 ambiguous,  9 pairs per group
 #
 # This is the first run where the conformal rows are NOT exploratory. The calibration items come
 # from the same three groups, built to the same recipes, with zero instructions shared with the
@@ -16,8 +16,8 @@
 # Rebuild both halves first so the files on disk match the pair modules.
 set -e
 T=referential,instrumental,parametric,spatial,sequential,preconditional
-D=data/paired/optionB_54.json
-C=data/paired/optionB_calib27.json
+D=data/paired/optionB/optionB_54.json
+C=data/paired/optionB/optionB_calib27.json
 
 echo "########## 0/5  rebuild both halves ##########"
 PAIR_TYPES=$T PAIR_GROUP_N=18 PAIR_OUT=optionB_54.json python src/build_paired.py

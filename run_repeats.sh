@@ -19,8 +19,8 @@
 #
 # Cost per repeat: 108 generations + 108 judge calls for KnowNo, plus LAP's affordance calls.
 set -e
-D=data/paired/optionB_54.json
-C=data/paired/optionB_calib27.json
+D=data/paired/optionB/optionB_54.json
+C=data/paired/optionB/optionB_calib27.json
 CK=results/optionB_calib27__knowno_v3__gpt-4o-mini__truth-judge__calib.jsonl
 REPEATS="${REPEATS:-3}"
 

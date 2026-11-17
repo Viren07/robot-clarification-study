@@ -9,7 +9,7 @@ Two numbers matter:
   combined interval    the binomial interval widened by that spread, which is the honest
                        uncertainty on a single reported number
 
-Usage:  python src/report_repeats.py [--prefix optionB54] [--data data/paired/optionB_54.json]
+Usage:  python src/report_repeats.py [--prefix optionB54] [--data data/paired/optionB/optionB_54.json]
 """
 import argparse, json, math, re, sys
 from pathlib import Path
@@ -57,14 +57,17 @@ def spread(vals):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prefix", default="optionB54")
-    ap.add_argument("--data", default="data/paired/optionB_54.json")
+    ap.add_argument("--data", default="data/paired/optionB/optionB_54.json")
     a = ap.parse_args()
 
-    grp = {x["id"]: x["group"] for x in json.load(open(ROOT / a.data, encoding="utf-8"))}
+    # AmbiK items carry no `group`; only our own datasets do.
+    grp = {x["id"]: x.get("group") for x in json.load(open(ROOT / a.data, encoding="utf-8"))}
 
     # r1 is the original run (no _rN suffix); r2.. come from run_repeats.sh
     runs = []
     for s in RESULTS.glob(f"{a.prefix}*__knowno_v3__*__truth-judge__summary.json"):
+        if "DRYRUN" in s.name or "dry-run" in s.name:
+            continue        # a dry run shares the real run's name and would overwrite it
         name = s.name.split("__knowno_v3")[0]
         m = re.fullmatch(rf"{re.escape(a.prefix)}(?:_r(\d+))?", name)
         if not m:
@@ -107,8 +110,10 @@ def main():
     print(f"\nper-item stability: {len(flips)}/{len(ids)} items changed their ask decision "
           f"between runs ({len(flips)/len(ids):.0%})")
 
+    if not any(grp.values()):
+        return                      # no groups to break down (e.g. AmbiK)
     print("\nper group, mean over runs:")
-    for g in sorted(set(grp.values())):
+    for g in sorted(v for v in set(grp.values()) if v):
         gid = {i for i in ids if grp.get(i) == g}
         vals = [balanced(decs[k], gid)["bal"] for k in sorted(decs)]
         gm, gsd, glo, ghi = spread(vals)

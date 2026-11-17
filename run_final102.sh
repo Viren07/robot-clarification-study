@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The headline run: all five methods on the full 204-instruction dataset, with repeats.
 #
-# Test set   data/paired/final_102.json       204 items, 102 ambiguous + 102 clear, 34 pairs/group
-# Calib set  data/paired/final_calib27.json    54 items, held out, no instruction shared
+# Test set   data/paired/final102/final_102.json       204 items, 102 ambiguous + 102 clear, 34 pairs/group
+# Calib set  data/paired/final102/final_calib27.json    54 items, held out, no instruction shared
 #
 # ORDERED BY VALUE PER CREDIT, because the last attempt hit the credit wall mid-run. Each stage
 # is useful on its own, so stopping between stages loses nothing:
@@ -21,8 +21,8 @@
 # the 204, with the interval still touching 0.50. The bar is 0.50, since a method that never
 # asks scores exactly that.
 set -e
-D=data/paired/final_102.json
-C=data/paired/final_calib27.json
+D=data/paired/final102/final_102.json
+C=data/paired/final102/final_calib27.json
 CK=results/final_calib27__knowno_v3__gpt-4o-mini__truth-judge__calib.jsonl
 STAGE="${STAGE:-all}"
 T=referential,instrumental,parametric,spatial,sequential,preconditional
@@ -56,7 +56,7 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "2" ]; then
       --test-knowno "results/final102_r${i}__knowno_v3__gpt-4o-mini__truth-judge__test.jsonl"
   done
   echo "########## spread across repeats ##########"
-  python src/report_repeats.py --prefix final102 --data data/paired/final_102.json
+  python src/report_repeats.py --prefix final102 --data data/paired/final102/final_102.json
 fi
 
 if [ "$STAGE" = "all" ] || [ "$STAGE" = "3" ]; then

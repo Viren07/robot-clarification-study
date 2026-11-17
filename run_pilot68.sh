@@ -9,7 +9,7 @@
 # so this is the direct test of the screen's 0.3382 prediction.
 # The calibration passes are already cached, so only the 68 test items cost anything.
 set -e
-D=data/paired/paired_pilot68.json
+D=data/paired/dev/paired_pilot68.json
 
 echo "########## 1/4  No Help + Binary, one plan step  (no calibration needed) ##########"
 python src/run_binary_nohelp.py --data "$D" --tag pilot68 --plan-steps

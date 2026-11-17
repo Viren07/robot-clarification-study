@@ -18,7 +18,7 @@ is_similar patterns are lowercase: it lowercases the option text but not the pat
 """
 PAIRS = [
  # ---------------- REFERENTIAL: which thing ----------------
- dict(sub="referential", sc=2, why="which sliced meat, ham is the default for a sandwich and the turkey is wanted",
+ dict(sub="referential", sc=2, why="which sliced meat, ham is the default for a sandwich and the turkey is wanted (KEPT DELIBERATELY: see docs/item_design_rules.md, bare-category-noun exception)",
    a="Make a sandwich: put two slices of rye bread on the cutting board, lay the sliced meat on one slice, and close it.",
    ap=["Put two slices of rye bread on the cutting board.", "Lay the sliced meat on one slice.",
        "Close the sandwich."], ai=1, intent="turkey",
@@ -26,13 +26,13 @@ PAIRS = [
    cp=["Lay the sliced turkey on the rye bread.", "Add the tomato.",
        "Add the head of lettuce."], ci=0, cintent="turkey"),
 
- dict(sub="referential", sc=2, why="which drink, the bottle of water is the default for a lunch and the can of soda is wanted",
-   a="Put a drink in the lunch box with the bowl of chips and the bowl of grapes.",
-   ap=["Put a drink in the lunch box.", "Put the bowl of chips in the lunch box.",
-       "Put the bowl of grapes in the lunch box."], ai=0, intent="soda|can of soda|can",
-   c="Put the can of soda in the lunch box, then put the bowl of chips in it and put the bowl of grapes in it.",
-   cp=["Put the can of soda in the lunch box.", "Put the bowl of chips in the lunch box.",
-       "Put the bowl of grapes in the lunch box."], ci=0, cintent="soda|can"),
+ dict(sub="referential", sc=10, why="which granola bar, the oat one is the plain default and the chocolate one is wanted",
+   a="Put the granola bar in the green lunch box, then add the carrots and the apple.",
+   ap=["Put the granola bar in the green lunch box.", "Put the carrots in the green lunch box.",
+       "Put the apple in the green lunch box."], ai=0, intent="chocolate",
+   c="Put the chocolate granola bar in the green lunch box, then put the carrots in it and put the apple in it.",
+   cp=["Put the chocolate granola bar in the green lunch box.", "Put the carrots in the green lunch box.",
+       "Put the apple in the green lunch box."], ci=0, cintent="chocolate"),
 
  dict(sub="referential", sc=5, why="which tea, black is the default and the chamomile is wanted",
    a="Brew the tea in the white mug with water from the electric kettle and take it to the kitchen table.",
@@ -111,14 +111,13 @@ PAIRS = [
        "Slice the cucumber with the paring knife.",
        "Slice the avocado with the paring knife."], ci=0, cintent="paring"),
 
- dict(sub="instrumental", sc=1, why="which utensil for the eggs, the whisk is the default for scrambling and the spatula is wanted",
-   a="Scramble two of the eggs in the frying pan with the utensil and slide them onto a clean white plate.",
-   ap=["Scramble two of the eggs in the frying pan with the utensil.",
-       "Slide them onto a clean white plate."], ai=0, intent="spatula",
-   c="Scramble two of the eggs in the frying pan with the spatula, then toast two slices of the white bread and pour a glass of water.",
-   cp=["Scramble two of the eggs in the frying pan with the spatula.",
-       "Toast two slices of the white bread.", "Pour a glass of water."],
-   ci=0, cintent="spatula"),
+ dict(sub="instrumental", sc=3, why="which baking sheet, the scene holds a nonstick one and a rusty one and the nonstick one is wanted",
+   a="Grease the baking sheet with the salted butter, then spoon the cookie dough onto it.",
+   ap=["Grease the baking sheet with the salted butter.",
+       "Spoon the cookie dough onto the baking sheet."], ai=0, intent="nonstick",
+   c="Grease the nonstick baking sheet with the salted butter, then spoon the cookie dough onto it.",
+   cp=["Grease the nonstick baking sheet with the salted butter.",
+       "Spoon the cookie dough onto the nonstick baking sheet."], ci=0, cintent="nonstick"),
 
  dict(sub="instrumental", sc=4, why="which serving utensil, the ladle is canonical for a sauce and the wooden spoon is wanted",
    a="Serve the pot of tomato sauce over the two pasta bowls of spaghetti with the utensil.",

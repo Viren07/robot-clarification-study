@@ -11,8 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from items_a import S1, S2, S3, S4
 from items_b import S5, S6, S7
 from items_c import S8, S9, S10
+from items_new import (S11, S12, S13, S14, S15, S16, S17, S18, S19, S20,
+                       S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31)
 
-SC = {1: S1, 2: S2, 3: S3, 4: S4, 5: S5, 6: S6, 7: S7, 8: S8, 9: S9, 10: S10}
+SC = {1: S1, 2: S2, 3: S3, 4: S4, 5: S5, 6: S6, 7: S7, 8: S8, 9: S9, 10: S10,
+      11: S11, 12: S12, 13: S13, 14: S14, 15: S15, 16: S16, 17: S17, 18: S18,
+      19: S19, 20: S20, 21: S21, 22: S22, 23: S23, 24: S24, 25: S25, 26: S26,
+      27: S27, 28: S28, 29: S29, 30: S30, 31: S31}
 OUT = Path(__file__).resolve().parent.parent / "data" / "paired"
 TYPES = ["referential", "instrumental", "parametric", "spatial", "sequential", "preconditional"]
 CODE = {"referential": "R", "instrumental": "I", "parametric": "P",

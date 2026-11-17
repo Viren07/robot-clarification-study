@@ -5,10 +5,14 @@ __pycache__/
 venv/
 
 # AmbiK data and anything derived from it: not redistributed until the
-# AmbiK dataset licence is checked.
+# AmbiK dataset licence is checked. Match on the NAME anywhere under data/ and
+# results/, not on a directory: the ambik200 runs land in results/ root and a
+# directory-only rule silently let 16 files carrying AmbiK instruction text
+# through as untracked-but-committable (caught 2026-11-16).
+data/*ambik*
 data/ambik/
-results/ambik/
-results/_superseded/*ambik*
+results/*ambik*
+results/**/*ambik*
 
 # dry-run outputs
 results/DRYRUN/
