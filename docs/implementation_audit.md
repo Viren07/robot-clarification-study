@@ -353,3 +353,80 @@ Two consequences for the paper. Our AmbiK baseline numbers are not comparable to
 ones and must not be presented as a reproduction. And a claim that AmbiK is hard for KnowNo
 rests, in the original paper, on a conformal threshold that never fires, which is a different
 finding from the one the prose describes.
+
+
+## Making LAP valid, 2026-11-17
+
+Reproduce with `python src/rescore_lap.py` (no API calls).
+
+### The defect
+
+LAP's context affordance is specified in the paper as a symbolic membership test: a_c = 1 when
+every object an option names exists in the scene. Our runner delegated it to a gpt-4o judge, and
+the judge reads too literally. It zeroes options that name an object in a transformed state:
+
+    ambik_0680_clear   option B "remove the toasted bread from the toaster"   a_c = 0
+    ambik_0082_amb     option A "take the tall glass and fill it with ice"    a_c = 0
+
+a_c = 0 removes an option outright. On AmbiK it removes the TRUE option on 14.0% of test items
+against 9.0% of calibration items. Calibration and test are then not exchangeable, the conformal
+guarantee does not hold, and measured coverage is 0.730 against a target of 0.800.
+
+### The rescoring harness, and why it is trustworthy
+
+a_pr, p*, the options and the true labels are all cached, so a_c can be changed and LAP rescored
+with no API calls. The harness reproduces every published LAP run exactly before any repair is
+attempted:
+
+| set | published bal / qhat / coverage | rescored "judge" |
+|---|---|---|
+| AmbiK | 0.5300 / 0.962274 / 0.730 | 0.5300 / 0.962274 / 0.730 |
+| ours 294 | 0.4439 / 0.936032 / 0.810 | 0.4439 / 0.936032 / 0.810 |
+| unscreened 30 | 0.3167 / 0.936032 / 0.783 | 0.3167 / 0.936032 / 0.783 |
+
+The first attempt did NOT reproduce, because LAP's p* is the temperature-5 scaled distribution
+rather than the raw one. Chasing that discrepancy is what caught the error; the repair numbers
+below would otherwise have been wrong.
+
+### Repair 1, a symbolic a_c: FAILED
+
+Head-noun membership with determiner stripping and singularisation is too strict. It zeroes 32%
+of AmbiK calibration true options, coverage goes to 1.000 because every set holds everything,
+and balanced accuracy collapses to 0.5000. Recorded as a failed attempt. Not shipped.
+
+### Repair 2, the paper's `prompt` variant: WORKS
+
+Dropping a_c entirely and using a_pr alone is one of the three variants the LAP paper itself
+defines, so it is not an invention of ours.
+
+| set | variant | balanced | coverage | true option zeroed, calib/test |
+|---|---|---|---|---|
+| AmbiK | super (a_pr x a_c) | 0.5300 | 0.730 | 9.0% / 14.0% |
+| AmbiK | **prompt (a_pr only)** | **0.5600** | **0.805** | **0% / 0%** |
+| ours 294 | super | 0.4439 | 0.810 | 1.4% / 3.4% |
+| ours 294 | **prompt** | **0.4252** | **0.796** | **0% / 0%** |
+| unscreened 30 | super | 0.3167 | 0.783 | 1.4% / 5.0% |
+| unscreened 30 | **prompt** | **0.3167** | **0.783** | **0% / 0%** |
+
+The exchangeability break disappears, coverage returns to target on AmbiK, and no true option is
+ever removed.
+
+### What it does to the conclusions
+
+Both dataset conclusions get STRONGER under the valid variant, which is the direction that
+matters least for suspicion but should still be stated:
+
+    LAP super : AmbiK 0.5300 -> ours 294 0.4439 (-0.0861),  unscreened 30 0.3167 (-0.2133)
+    LAP prompt: AmbiK 0.5600 -> ours 294 0.4252 (-0.1348),  unscreened 30 0.3167 (-0.2433)
+
+### What to report
+
+Report `prompt` as the primary LAP configuration and state why: `super` fails its own coverage
+guarantee on AmbiK because the a_c judge removes true options at different rates in calibration
+and test. Report `super` alongside for continuity with the paper, which calls it the best
+variant, and note that our `super` is in any case already not the paper's, since the perception
+affordance a_perc cannot run on text.
+
+LAP remains the weakest-validated of the three conformal methods and also produces the most
+extreme single number in the project, AUROC 0.1756 on the unscreened set. Do not build a claim
+on LAP alone; lead with LofreeCP, which is well-validated and was never screened against.
