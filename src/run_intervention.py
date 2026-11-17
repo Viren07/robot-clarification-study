@@ -136,8 +136,8 @@ def run(client, model, items, path, scope, dry, strip_numbers=False):
         if dry:
             raw = '{"interpretations": ["a"], "num_interpretations": 1, "action": "execute"}'
         else:
-            raw = call(client, model, SYSTEM,
-                       user_msg(it, scope, strip_numbers), temperature=0.0)
+            resp = call(client, model, SYSTEM, user_msg(it, scope, strip_numbers))
+            raw = (resp.choices[0].message.content or "").strip()
         p = parse(raw)
         rec = {"id": it["id"], "category": it["category"],
                "ambiguity_type": it.get("ambiguity_type"), "ambik_type": it.get("ambik_type"),
@@ -177,7 +177,14 @@ def main():
     a = ap.parse_args()
 
     items = load([ROOT / p for p in a.data], a.limit)
-    client = None if a.dry_run else make_client()
+    # make_client returns (client, model_from_env); we use the CLI model so the backbone is
+    # explicit, but warn loudly rather than silently disagreeing with .env.
+    client = None
+    if not a.dry_run:
+        client, env_model = make_client()
+        if env_model != a.model:
+            print(f"  note: OPENAI_MODEL in .env is {env_model!r}, running with --model "
+                  f"{a.model!r} (the backbone the published baselines used)")
     tag = f"{a.name}__intervention__{a.model}__scope-{a.scope}"
     if a.strip_step_numbers:
         tag += "__stripnum"
