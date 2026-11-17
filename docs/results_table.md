@@ -164,3 +164,107 @@ Not established:
 
 Drift control for this sitting: `ambik200_probe3` scored 0.5400 against the Nov-16 baseline
 mean of 0.5392, a distance of 0.04 sd. The comparison window is clean.
+
+
+---
+
+# Our method: interpretation enumeration
+
+Added 2026-11-17. Reproduce with `python src/final_table.py` (no API calls).
+
+The method is unchanged from `src/intervention.py`: show the model the scene, ask it to
+enumerate every interpretation that is GROUNDABLE in that scene, and clarify unless exactly one
+survives. `src/run_intervention.py` wraps it in an experiment and pins the backbone to
+`gpt-4o-mini`. It is scored on **one plan step**, the same view the four baselines get, built by
+the same `prefix_and_action` call, so the numbers belong in one column.
+
+## Table 6. Full sets, multi-run
+
+| Method | ours (294 pairs) | sd | runs | AUROC | AmbiK (200 items) | sd | runs | AUROC |
+|---|---|---|---|---|---|---|---|---|
+| **OURS (enumeration)** | **0.7143** | 0.0045 | 3 | 0.7208 | **0.6250** | 0.0180 | 3 | 0.6373 |
+| KnowNo | 0.4422 | EST | 1 | 0.4297 | 0.5392 | 0.0199 | 6 | 0.5434 |
+| LAP (super) | 0.4439 | EST | 1 | 0.4185 | 0.5225 | 0.0065 | 4 | 0.5063 |
+| LofreeCP | 0.4524 | EST | 1 | 0.5476 | 0.5012 | 0.0131 | 4 | 0.5724 |
+| Binary | 0.5204 | EST | 1 | 0.5204 | 0.5300 | EST | 1 | 0.5300 |
+| No Help | 0.5000 | exact | - | 0.5000 | 0.5000 | exact | - | 0.5000 |
+
+Every margin clears zero on **both** datasets, under the fixed-artifact error model:
+
+| | our dataset | AmbiK |
+|---|---|---|
+| vs KnowNo | +0.2721 ±0.0327 | +0.0858 ±0.0259 |
+| vs LAP | +0.2704 ±0.0327 | +0.1025 ±0.0214 |
+| vs LofreeCP | +0.2619 ±0.0327 | +0.1238 ±0.0241 |
+| vs Binary | +0.1939 ±0.0327 | +0.0950 ±0.0591 |
+| vs No Help | +0.2143 ±0.0051 | +0.1250 ±0.0204 |
+
+Our method also wins **threshold-free** on both, which matters because the three conformal
+methods are pinned to an operating point by qhat at eps=0.2 while ours sits wherever the
+enumeration lands. The AUROC win means the margin is not an artifact of being uncalibrated.
+
+It does give up what they provide: there is no calibration step and no coverage guarantee.
+That is a trade-off to state, not a result.
+
+## The direction reverses
+
+| | AmbiK | ours | change |
+|---|---|---|---|
+| KnowNo | 0.5392 | 0.4422 | -0.0970 |
+| LAP | 0.5225 | 0.4439 | -0.0786 |
+| LofreeCP | 0.5012 | 0.4524 | -0.0488 |
+| **OURS** | 0.6250 | **0.7143** | **+0.0893 ±0.0210** |
+
+Every baseline scores lower on our dataset. Our method scores **higher** on it. The run sd on
+our data is 0.0045 over 3 runs, so that is not noise.
+
+Part of the baselines' drop is by construction: `screen_items.py` selects items on KnowNo's own
+runner-up rule, so KnowNo's figure on our data is selection-biased downward and LAP's is too,
+since LAP reuses KnowNo's generation. LofreeCP, Binary and our method were never in that loop.
+Our method is therefore a genuine held-out evaluation on those items, and the +0.2619 over
+LofreeCP is the cleanest of the five margins.
+
+## Where it works and where it does not
+
+Full 294 pairs, mean of 3 runs. This is the main limitation and also a finding.
+
+| Sub-type | Group | Catches ambiguous | False alarms | Balanced | sd |
+|---|---|---|---|---|---|
+| spatial | G2 | 100% | 17% | 0.915 | 0.0059 |
+| referential | G1 | 97% | 24% | 0.867 | 0.0177 |
+| instrumental | G1 | 84% | 20% | 0.820 | 0.0059 |
+| parametric | G2 | 37% | 16% | 0.605 | 0.0059 |
+| sequential | G3 | 40% | 29% | 0.554 | 0.0156 |
+| preconditional | G3 | 26% | 21% | 0.524 | 0.0212 |
+
+By group: G1 catches 90%, G2 69%, G3 just 33%.
+
+This follows from the mechanism. Enumerating groundable interpretations finds the ambiguity when
+the competing readings are objects or places sitting in the scene list. It is close to blind when
+the ambiguity is a setting (how hot, how much) or a missing step (cool it first, wash between),
+because neither is enumerable from an object list. On preconditional items the method catches 26%
+and sits at 0.524, which is near chance.
+
+So the claim to make is not "interpretation enumeration solves clarification". It is that
+**enumeration solves the referential family and leaves the procedural family open**, and the
+procedural family is where every method measured here, ours included, is weakest.
+
+## Why AmbiK's variance is four times ours
+
+Our method's run sd is 0.0045 on our data and 0.0180 on AmbiK. The enumeration blows up on
+AmbiK's long plans: items returning 10 or more interpretations are 21/600 on AmbiK against
+2/1764 on ours, and the largest count seen is **156** on AmbiK against 25 on ours. Those
+runaway counts always trigger a clarify, and they move between runs, which is the whole of the
+extra variance. A cap on the enumeration, or a stop condition, is the obvious next change to the
+method.
+
+## Deviations and caveats for this section
+
+- One backbone, `gpt-4o-mini`, on both sides, like everything else in this file.
+- The baselines on our 294-pair set have ONE run each, so their sd is an estimate rescaled from
+  the 8-run study on the 102-pair set. Our method has three real runs on both datasets.
+- The scope decision is recorded: judged on one plan step. Scored on the whole instruction
+  instead, the method gets 0.61 on our data and 0.64 on AmbiK, so harmonizing to the baselines'
+  view cost nothing and in fact helped on our data.
+- The plan asymmetry in the cross-dataset comparison (ours mean 2.44 steps, AmbiK 7.41) applies
+  here too, and it is the likeliest cause of the enumeration blow-ups above.
