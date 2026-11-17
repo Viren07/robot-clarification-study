@@ -251,12 +251,46 @@ procedural family is where every method measured here, ours included, is weakest
 
 ## Why AmbiK's variance is four times ours
 
-Our method's run sd is 0.0045 on our data and 0.0180 on AmbiK. The enumeration blows up on
-AmbiK's long plans: items returning 10 or more interpretations are 21/600 on AmbiK against
-2/1764 on ours, and the largest count seen is **156** on AmbiK against 25 on ours. Those
-runaway counts always trigger a clarify, and they move between runs, which is the whole of the
-extra variance. A cap on the enumeration, or a stop condition, is the obvious next change to the
-method.
+Our method's run sd is 0.0045 on our data and 0.0180 on AmbiK. Items returning 10 or more
+interpretations number 21/600 on AmbiK against 2/1764 on ours, and the largest count recorded is
+**156** on AmbiK against 25 on ours.
+
+The cause is a quantifier over a set. `ambik_0457_amb` reads "Take two items from fridge, then
+heat them in oven for ten minutes", and the scored step is the taking. The model enumerated every
+unordered pair of fridge items: "take BBQ sauce and ketchup", "take BBQ sauce and cottage
+cheese", and so on for 378 entries, which is C(28,2) over the 28 items the scene lists. The count
+was unstable across runs, 300 entries in run 1 and 378 in runs 2 and 3.
+
+CORRECTION, 2026-11-17. An earlier version of this section proposed a cap on the enumeration as
+the obvious next change. That was premature, and measuring it shows it costs accuracy:
+
+| rule | AmbiK balanced | sd |
+|---|---|---|
+| no cap (as run) | 0.6233 | 0.0161 |
+| act when n > 10 | 0.6033 | 0.0115 |
+| act when n > 6 | 0.5917 | 0.0144 |
+| act when n > 4 | 0.5900 | 0.0132 |
+
+A cap lowers the score by about two points while roughly halving the variance. The reason is that
+16 of the 21 blow-ups sit on ambiguous items, where a runaway clarify is scored correct, against
+5 on clear items. The decision is therefore right more often than wrong, so the defect is not
+mainly a scoring error.
+
+What the defect does damage is the method's continuous signal. The AUROC uses |n - 1|, so an item
+whose count swings between 120 and 378 contributes an unstable score, and AUROC on AmbiK moves
+0.6199 to 0.6514 across the three runs. Cost is affected as well, since one item consumed 378
+enumerated readings.
+
+A secondary inconsistency was found in the same items. The model's self-reported
+`num_interpretations` disagrees with the length of its own `interpretations` list on 15/600 AmbiK
+item-runs and 1/1764 of ours; `ambik_0457_amb` reported 156 while listing 378. The runner prefers
+the reported integer, which is what the method's own rule specifies. Decisions that would change
+if the list length were used instead: 0/600 on AmbiK and 1/1764 on ours. The quantity is
+therefore unreliable for scoring on AmbiK while the ask decision is not affected.
+
+The treatment worth testing is not a cap. An instruction that quantifies over a set ("two items")
+does not determine which members are meant, so a clarify is the correct output; the method should
+reach it by noticing the quantifier rather than by listing every combination.
 
 ## Deviations and caveats for this section
 
