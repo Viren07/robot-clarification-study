@@ -8,8 +8,12 @@ venv/
 # AmbiK dataset licence is checked. Match on the NAME anywhere under data/ and
 # results/, not on a directory: the ambik200 runs land in results/ root and a
 # directory-only rule silently let 16 files carrying AmbiK instruction text
-# through as untracked-but-committable (caught 2026-11-16).
+# through as untracked-but-committable (caught 2026-11-16). The same gap reappeared
+# under data/: `data/*ambik*` matches only one level, so a derived sample at
+# data/paired/samples/ambik_50pairs.json was trackable. Hence data/**/*ambik*
+# (caught 2026-11-17).
 data/*ambik*
+data/**/*ambik*
 data/ambik/
 results/*ambik*
 results/**/*ambik*

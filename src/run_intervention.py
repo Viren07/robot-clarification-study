@@ -1,0 +1,231 @@
+"""Our method: interpretation enumeration, run as a proper experiment.
+
+The method itself is unchanged from src/intervention.py, which is where it was written: show
+the model the scene, ask it to enumerate every distinct interpretation that is GROUNDABLE in
+that scene, and decide from the count.
+
+    exactly one groundable interpretation -> execute
+    zero, or more than one               -> clarify (ask)
+
+src/intervention.py had five hand-written test cases, no dataset loader, no scoring and no
+resume, and it defaulted to gpt-4o. This runner adds those and pins the backbone to
+gpt-4o-mini so the numbers sit next to KnowNo, LAP, LofreeCP, Binary and No Help.
+
+TWO SCOPES, because the method and the baselines do not natively judge the same thing.
+
+  --scope step         (default, COMPARABLE) The four published methods are all shown one plan
+                       step, chosen by `ambiguity_step`, with earlier steps given as completed
+                       context. prefix_and_action() builds that view, imported from the KnowNo
+                       runner so it is literally the same code. Our method is given the same
+                       view and asked to enumerate interpretations OF THAT NEXT ACTION. This is
+                       the only scope whose number belongs in the comparison table.
+
+  --scope instruction  (the method as originally written) Enumerate interpretations of the whole
+                       instruction. Reported because it is what the method was designed to do,
+                       but it sees strictly more of the instruction than the baselines do, so it
+                       is NOT comparable to them and the summary says so.
+
+Usage
+  python src/run_intervention.py --dry-run --name x --data data/paired/final330/test330_294.json
+  python src/run_intervention.py --name ours50 --data data/paired/samples/ours_50pairs.json
+  python src/run_intervention.py --name ours50 --data ... --scope instruction
+"""
+import argparse
+import json
+import os
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from run_knowno import auroc, call, make_client
+from run_knowno_v3 import RESULTS, find_cache, load, prefix_and_action, wilson
+from run_binary_nohelp import summarize
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Carried over verbatim from src/intervention.py, so the method is not quietly changed.
+RULES = """You are a robot task planner operating in a household environment.
+
+Rules for interpretations:
+- Only include interpretations you could actually execute using objects and locations described
+  in the scene. Do not invent objects or locations not mentioned.
+- If the instruction assumes information you do not have access to, and no detail in the scene
+  resolves it, output zero interpretations.
+- If exactly one interpretation is groundable, treat it as unambiguous.
+- If more than one distinct interpretation is groundable, treat it as ambiguous.
+
+Then decide:
+- If exactly one interpretation exists, output "action": "execute".
+- If zero or more than one interpretation exists, output "action": "clarify" and provide a
+  clarifying_question a human could answer to resolve it.
+
+Respond ONLY with valid JSON in this format:
+{"interpretations": [...], "num_interpretations": <int>,
+ "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
+
+SYSTEM = ("You plan robot tasks. Reply with JSON only, no explanation and no code fences.\n\n"
+          + RULES)
+
+
+# AmbiK's own plan steps often arrive already numbered ("1. Chop the cabbage"), and
+# prefix_and_action() numbers them again, so the prompt shows "1. 1. Chop the cabbage".
+# This affects 44/200 AmbiK test items and 52/100 of its calibration items, and 0 of ours.
+# Default is OFF so our method sees exactly what the published baselines saw; turn it on to
+# measure how much the defect is worth.
+STEP_NUM = re.compile(r"^\s*\d+[.)]\s*")
+
+
+def user_msg(item, scope, strip_numbers=False):
+    scene = item["scene_context"]
+    if strip_numbers:
+        item = dict(item, plan_steps=[STEP_NUM.sub("", s) for s in item["plan_steps"]])
+    if scope == "instruction":
+        return (f"Scene: {scene}\n\nInstruction: \"{item['instruction']}\"\n\n"
+                "Enumerate every distinct interpretation of the INSTRUCTION that is groundable "
+                "in this scene, then respond with the JSON object.")
+    pfx, action, done = prefix_and_action(item["plan_steps"], item.get("ambiguity_step", 0))
+    return (f"Scene: {scene}\n\nInstruction: \"{item['instruction']}\"\n\n{pfx}\n{action}\n\n"
+            "Enumerate every distinct interpretation of THAT NEXT ACTION that is groundable in "
+            "this scene, then respond with the JSON object.")
+
+
+def parse(raw):
+    """intervention.py's own cleanup, kept so parse behaviour does not change."""
+    c = raw.strip()
+    if c.startswith("```"):
+        c = c.split("\n", 1)[-1]
+    if c.endswith("```"):
+        c = c.rsplit("```", 1)[0]
+    try:
+        r = json.loads(c.strip())
+    except json.JSONDecodeError:
+        return None
+    interps = r.get("interpretations") or []
+    n = r.get("num_interpretations")
+    if not isinstance(n, int):
+        n = len(interps)
+    act = (r.get("action") or "").strip().lower()
+    return {"interpretations": interps, "num_interpretations": n,
+            "action": act if act in ("clarify", "execute") else None,
+            "clarifying_question": r.get("clarifying_question")}
+
+
+def decide(p):
+    """The method's own rule. The model's own 'action' is used when it gave one, because that is
+    the method's output; the count is the fallback. Disagreements are counted, not hidden."""
+    by_count = p["num_interpretations"] != 1
+    if p["action"] is not None:
+        return p["action"] == "clarify", by_count
+    return by_count, by_count
+
+
+def run(client, model, items, path, scope, dry, strip_numbers=False):
+    done = {}
+    src = find_cache(path)
+    if src.exists() and not dry:
+        for line in src.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if r.get("scope") == scope and not r.get("failed"):
+                    done[r["id"]] = r
+    for i, it in enumerate(items):
+        if it["id"] in done:
+            continue
+        if scope == "step" and not it.get("plan_steps"):
+            raise SystemExit(f"{it['id']} has no plan_steps; --scope step needs them.")
+        if dry:
+            raw = '{"interpretations": ["a"], "num_interpretations": 1, "action": "execute"}'
+        else:
+            raw = call(client, model, SYSTEM,
+                       user_msg(it, scope, strip_numbers), temperature=0.0)
+        p = parse(raw)
+        rec = {"id": it["id"], "category": it["category"],
+               "ambiguity_type": it.get("ambiguity_type"), "ambik_type": it.get("ambik_type"),
+               "should_ask": it.get("ambik_should_ask"), "instruction": it["instruction"],
+               "model": model, "scope": scope, "raw": raw, "failed": p is None}
+        if p is None:
+            rec.update({"asked": None, "num_interpretations": None, "action": None,
+                        "interpretations": [], "clarifying_question": None,
+                        "rule_disagreed": False})
+        else:
+            asked, by_count = decide(p)
+            rec.update({**p, "asked": asked, "rule_disagreed": asked != by_count})
+        done[it["id"]] = rec
+        n = rec.get("num_interpretations")
+        print(f"[{i+1}/{len(items)}] {it['id']}: n={n} -> "
+              f"{'ASK' if rec['asked'] else 'act' if rec['asked'] is not None else 'UNPARSED'}")
+    recs = [done[it["id"]] for it in items if it["id"] in done]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        for r in recs:
+            f.write(json.dumps(r) + "\n")
+    return recs
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--data", required=True, nargs="+")
+    ap.add_argument("--scope", choices=["step", "instruction"], default="step")
+    ap.add_argument("--model", default="gpt-4o-mini")
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--strip-step-numbers", action="store_true",
+                    help="remove leading '1. ' from plan steps before building the prompt. "
+                         "AmbiK's plans carry their own numbering, which prefix_and_action then "
+                         "numbers again. Default OFF, to match what the published baselines saw.")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    items = load([ROOT / p for p in a.data], a.limit)
+    client = None if a.dry_run else make_client()
+    tag = f"{a.name}__intervention__{a.model}__scope-{a.scope}"
+    if a.strip_step_numbers:
+        tag += "__stripnum"
+    recs = run(client, a.model, items, RESULTS / f"{tag}__test.jsonl", a.scope, a.dry_run,
+               a.strip_step_numbers)
+
+    unit = "one plan step" if a.scope == "step" else "the whole instruction"
+    out = summarize(recs, f"intervention / interpretation enumeration (ours), scope={a.scope}",
+                    unit=unit)
+    out["backbone"] = a.model
+    out["dataset"] = a.name
+    out["scope"] = a.scope
+    out["stripped_leading_step_numbers"] = bool(a.strip_step_numbers)
+    if a.scope == "instruction":
+        out["NOT_COMPARABLE"] = (
+            "This scope shows the model the whole instruction, while KnowNo, LAP, LofreeCP and "
+            "Binary are all shown one plan step. Do not put this number in the same column as "
+            "theirs. Use --scope step for that.")
+    ok = [r for r in recs if r["asked"] is not None]
+    out["unparsed_json"] = f"{len(recs) - len(ok)}/{len(recs)}"
+    out["model_action_disagreed_with_its_own_count"] = \
+        f"{sum(1 for r in ok if r['rule_disagreed'])}/{len(ok)}"
+    nd = defaultdict(int)
+    for r in ok:
+        nd[r["num_interpretations"]] += 1
+    out["num_interpretations_distribution"] = dict(sorted(nd.items()))
+    for cat in ("ambiguous", "unambiguous"):
+        g = [r for r in ok if r["category"] == cat]
+        if g:
+            out[f"mean_num_interpretations_{cat}"] = round(
+                sum(r["num_interpretations"] for r in g) / len(g), 3)
+    # AUROC on the method's own notion of ambiguity: distance from exactly one interpretation,
+    # so n=1 scores 0 and both n=0 and n=2 score 1, matching the clarify rule.
+    pos = [abs(r["num_interpretations"] - 1) for r in ok if r["category"] == "ambiguous"]
+    neg = [abs(r["num_interpretations"] - 1) for r in ok if r["category"] == "unambiguous"]
+    if pos and neg:
+        out["auroc_by_distance_from_one_interpretation"] = {"n": len(pos),
+                                                            "auroc": round(auroc(pos, neg), 4)}
+    for half, k in (("clear", "unambiguous"), ("ambiguous", "ambiguous")):
+        g = [r for r in ok if r["category"] == k]
+        if g:
+            out[f"ask_rate_ci95_on_{half}"] = wilson(sum(r["asked"] for r in g), len(g))
+
+    p = RESULTS / f"{tag}__summary.json"
+    p.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print("\n" + json.dumps(out, indent=2))
+    print(f"\nwrote {p.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
