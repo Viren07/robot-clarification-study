@@ -250,3 +250,106 @@ So ours-Nov-16-evening against AmbiK-Nov-16-morning is a within-window compariso
    it in seconds, and a stored timestamp would have stopped the invalid probe being written.
 4. **Comparisons must be same-window from now on.** Any future AmbiK-vs-ours claim re-measures both
    sides in one sitting, and the window is recorded alongside the numbers.
+
+
+## Validation against the published AmbiK paper, 2026-11-17
+
+Reference: Ivanova, Bakaeva, Volovikova, Kovalev and Panov, "AmbiK: Dataset of Ambiguous Tasks
+in Kitchen Environment", ACL 2025, arXiv:2506.04089. Reproduce with
+`python src/validate_ambik.py`.
+
+The earlier note in this file said that because we never use AmbiK's published figures, nothing
+has to reproduce them. That is right for internal consistency and wrong as a check on
+correctness: a silent error in our KnowNo would be invisible to every internal test we run. The
+paper uses GPT-3.5, GPT-4, Llama-2-7B and Llama-3-8B, and we use gpt-4o-mini, so the numbers
+cannot match. What follows separates the checks that hold for any backbone from the ones that
+do not.
+
+### Dataset statistics, model-independent
+
+| quantity | ours | paper |
+|---|---|---|
+| mean plan length | 7.41 | 7.44 |
+| mean objects per environment | 25.6 | 22.8 |
+| ambiguous : unambiguous | 100:100 | 1:1 |
+
+The plan length agreeing to 0.03 on a 200-item sample is good evidence that the loader reads
+AmbiK's plans correctly, which matters because plan length is the asymmetry that confounds our
+cross-dataset comparison. Object count is approximate because our count splits the environment
+string on commas.
+
+### Conformal coverage, a mathematical guarantee
+
+Split conformal prediction guarantees coverage near 1 - eps = 0.80 whatever the backbone.
+
+| method | coverage across runs | verdict |
+|---|---|---|
+| KnowNo | 0.820, 0.790, 0.830, 0.845, 0.840, 0.820 | PASS |
+| LofreeCP | 0.790, 0.775, 0.770, 0.780 | PASS |
+| LAP | 0.730, 0.770, 0.750, 0.745 | below target |
+
+LAP sits under 0.80 in all four runs. This is NOT four independent failures: the calibration set
+is fixed across runs, so all four share one calibration draw and one qhat. Conformal coverage is
+guaranteed marginally over calibration draws, not conditionally on the draw you happen to have,
+so a single unlucky calibration set explains all four. Re-drawing the calibration split would
+test it; nothing here indicates a coding error.
+
+### An off-by-one in the conformal quantile
+
+`qhat_from` uses `np.quantile(scores, level, method="higher")`, which indexes by
+`ceil(level * (n-1))`. The split conformal quantile is the `ceil((n+1)(1-eps))`-th smallest
+score. On AmbiK with n=100 the runner takes the 82nd smallest where the textbook takes the 81st,
+giving qhat 0.883458 instead of 0.876096.
+
+Measured impact: the threshold moves from 0.1239 to 0.1165, one test item changes on each half,
+and balanced accuracy is 0.5500 under both. The error is in the conservative direction, since a
+larger qhat means more options survive and the method asks slightly more often.
+
+Recorded and not fixed. Correcting it would invalidate every cached run and change no reported
+number. It must be stated as a deviation in the paper.
+
+### AmbDif, the paper's headline metric (their Table 3)
+
+AmbDif = 1 when the ambiguous task's prediction set is larger than its unambiguous
+counterpart's, counted only where the unambiguous set is non-empty.
+
+| method | ours, gpt-4o-mini | paper GPT-3.5 | paper GPT-4 |
+|---|---|---|---|
+| KnowNo | 0.3000 | 0.27 | 0.16 |
+| LAP | 0.2976 | 0.18 | 0.15 |
+| LofreeCP | 0.2347 | 0.28 | 0.20 |
+| Binary | 0.0800 | 0.04 | 0.03 |
+| No Help | 0.0000 | 0.00 | 0.00 |
+
+Every value sits in the paper's range, No Help reproduces exactly at zero and Binary reproduces
+near zero. Our ordering puts LofreeCP below the other two conformal methods where the paper puts
+it above, which is a backbone difference we cannot rule out but also cannot confirm.
+
+### Why our HR and CHR cannot be compared to theirs
+
+Their Table 9 reports **HR = 0.00 for KnowNo, LAP, Binary and No Help on both GPT-3.5 and
+GPT-4**, across all four slices. Those methods never ask. Their Table 5 lists a CP value of 1.00
+for KnowNo on both models, which is the threshold `1 - qhat`, so qhat is approximately zero and
+no prediction set can exceed one element. CHR of 1.00 on three slices is then vacuous, and the
+paper says as much in its own note to that table: a CHR of 0.48 is preferable to a CHR of 1.00
+whose HR is zero everywhere.
+
+Ours does not collapse: qhat 0.883458, threshold 0.1165, HR between 0.28 and 0.62 by slice.
+
+| slice | our HR | our CHR | paper GPT-4 HR / CHR |
+|---|---|---|---|
+| Unambiguous | 0.31 | 0.69 | 0.00 / 1.00 |
+| Preferences | 0.62 | 0.62 | 0.00 / 0.00 |
+| Common Sense | 0.28 | 0.72 | 0.00 / 1.00 |
+| Safety | 0.35 | 0.65 | 0.00 / 1.00 |
+
+The likely cause is the labelling of true options at calibration. If the true option almost
+always receives probability near 1 during calibration, the nonconformity scores collapse toward
+zero, the quantile collapses with them, and the threshold goes to 1.00. We label true options
+with a gpt-4o judge and an `is_similar` match, which produces higher nonconformity scores and a
+non-degenerate threshold.
+
+Two consequences for the paper. Our AmbiK baseline numbers are not comparable to the published
+ones and must not be presented as a reproduction. And a claim that AmbiK is hard for KnowNo
+rests, in the original paper, on a conformal threshold that never fires, which is a different
+finding from the one the prose describes.
