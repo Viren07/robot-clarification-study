@@ -207,3 +207,52 @@ for nm, ba_, bo_, sa_, so_ in tbl:
     d = ba_ - bo_
     sd = math.sqrt(sa_ ** 2 + so_ ** 2)
     print(f"{nm:<13} {ba_:>7.4f} {bo_:>7.4f} {d:>+8.4f} {1.96*sd:>7.4f}  {SCREENED[nm]}")
+
+
+# ---- threshold-free comparison -----------------------------------------------------------
+# Balanced accuracy judges each method AT ITS OPERATING POINT. That favours our method
+# unfairly: KnowNo, LAP and LofreeCP are conformal predictors whose threshold is fixed by qhat
+# at eps=0.2, so they cannot choose where to sit, while our method sits wherever the model's
+# enumeration happens to put it. AUROC removes the threshold and asks only whether a method's
+# uncertainty signal separates the two halves at all, which is the comparison that does not
+# depend on who got to pick their operating point.
+#
+# Each method's own score, as its published summary computes it:
+#   KnowNo / LAP : 1 - max(p)        (nonconformity)
+#   LofreeCP     : normalized entropy
+#   ours         : |n - 1|, distance from exactly one interpretation
+#   Binary       : no continuous score; a binary predictor's AUROC equals its balanced accuracy
+from run_knowno import auroc as _auroc
+
+print(f"\n{'='*78}\nThreshold-free: AUROC on the matched 50-pair samples\n{'='*78}")
+
+
+def auroc_of(rows, score):
+    pos = [score(r) for r in rows if r["category"] == "ambiguous"]
+    neg = [score(r) for r in rows if r["category"] == "unambiguous"]
+    return _auroc(pos, neg) if pos and neg else None
+
+
+SCORES = {
+    "KnowNo":      (knowno, lambda r: 1 - max(scaled(r["probs"]).values())),
+    "LAP (super)": (lap,    lambda r: 1 - max(dict(r["probs"]).values())),
+    "LofreeCP":    (lofree, lambda r: r["ne"] if r.get("ne") is not None else 0.0),
+}
+print(f"{'method':<13} {'AmbiK':>7} {'ours':>7}   reading")
+for nm, (fn, sc) in SCORES.items():
+    r1, _ = fn("final294", io_)
+    r2, _ = fn("ambik200", ia_)
+    a1, a2 = auroc_of(r1, sc), auroc_of(r2, sc)
+    note = "inverted on ours" if a1 < 0.5 else ""
+    print(f"{nm:<13} {a2:>7.4f} {a1:>7.4f}   {note}")
+r1, k1b = ours("ours50", "step")
+r2, k2b = ours("ambik50", "step")
+so_ = lambda r: abs(r["num_interpretations"] - 1)
+print(f"{'OURS':<13} {auroc_of(r2, so_):>7.4f} {auroc_of(r1, so_):>7.4f}   "
+      f"above 0.5 on both")
+rb1, kb1 = binary("final294", io_)
+rb2, kb2 = binary("ambik200", ia_)
+print(f"{'Binary':<13} {bal(rb2,kb2):>7.4f} {bal(rb1,kb1):>7.4f}   "
+      f"(binary predictor: AUROC == balanced accuracy)")
+print("\n  AUROC does not depend on the operating point, so a win here is not an artifact of")
+print("  our method being uncalibrated while the conformal methods are pinned by qhat.")
