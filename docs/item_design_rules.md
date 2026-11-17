@@ -316,3 +316,17 @@ expansion with sub-types balanced gives roughly 42 each, which is adequate.
   the more interesting result and the one currently supported.
 
 Either outcome is publishable. That is what makes it safe to pre-register.
+
+
+## FALSIFIED 2026-11-17: the LofreeCP transfer prediction
+
+This file predicted that items built against a single-token probability would leave a
+sampling-frequency method unmoved, and the 294-pair run looked like confirmation: LofreeCP moved
++0.0488 with an interval including zero.
+
+On the unscreened template set (`src/pairs_tmpl_e.py`, 30 pairs, never screened) LofreeCP drops
+0.1679 against AmbiK, the interval clears zero, and its AUROC inverts from 0.5724 to 0.3922.
+LofreeCP was never screened against and does not use a single-token probability.
+
+The prediction was wrong. The templates attack something more general than the signal they were
+derived from. See the "All six methods on the unscreened 30" section of docs/results_table.md.

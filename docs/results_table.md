@@ -372,9 +372,75 @@ templates already produced.
 That is the mechanism claim the project has been reaching for, and it is the one part of the
 dataset work that does not depend on selection.
 
+## All six methods on the unscreened 30
+
+The KnowNo-only result above left one objection open: the templates were derived from KnowNo's
+own screen metric, so they might encode difficulty specific to that method. Running the rest
+settles it.
+
+| Method | AmbiK | ours 294 | template_78 | **unscreened_30** | vs AmbiK | AUROC here | AUROC AmbiK |
+|---|---|---|---|---|---|---|---|
+| **OURS** | 0.6250 | 0.7143 | - | **0.7667** | **+0.1417** | 0.7667 | 0.6373 |
+| Binary | 0.5300 | 0.5204 | 0.5278 | 0.5000 | -0.0300 | - | 0.5300 |
+| No Help | 0.5000 | 0.5000 | 0.5000 | 0.5000 | 0.0000 | - | 0.5000 |
+| KnowNo | 0.5392 | 0.4422 | 0.3194 | 0.4167 | -0.1225 | 0.3661 | 0.5434 |
+| LofreeCP | 0.5012 | 0.4524 | 0.4236 | 0.3333 | -0.1679 | 0.3922 | 0.5724 |
+| LAP | 0.5225 | 0.4439 | 0.2917 | 0.3167 | -0.2058 | 0.1756 | 0.5063 |
+
+Drops against AmbiK, datasets as fixed artifacts:
+
+| Method | Drop | 95% | Lower | |
+|---|---|---|---|---|
+| LAP | +0.2058 | ±0.1014 | +0.1044 | clears |
+| LofreeCP | +0.1679 | ±0.1020 | +0.0659 | clears |
+| KnowNo | +0.1225 | ±0.1024 | +0.0201 | clears |
+| Binary | +0.0300 | ±0.1154 | -0.0854 | includes 0 |
+| No Help | 0.0000 | - | - | fixed at 0.5 by construction |
+| OURS | **-0.1417** | ±0.1032 | - | **reversed: ours scores higher** |
+
+### A recorded prediction is falsified
+
+`docs/item_design_rules.md` predicted in advance that items built against a single-token
+probability would leave a sampling-frequency method untouched, and the 294-pair run appeared to
+confirm it: LofreeCP moved only +0.0488 and the interval included zero. That prediction is wrong.
+
+On unscreened template items LofreeCP drops **0.1679**, the interval clears zero, and its AUROC
+goes from 0.5724 on AmbiK to 0.3922 here, inverting. LofreeCP was never screened against and
+works on sampled response frequency and entropy rather than a single-token probability. The
+templates therefore attack something more general than the probability signal they were derived
+from.
+
+This is the one result in the project that contradicts a prediction made before the measurement,
+and it should be reported as such rather than quietly folded in.
+
+### Every conformal method inverts; the two that never ask do not
+
+All three conformal methods fall below 0.5 AUROC on these items: KnowNo 0.3661, LofreeCP 0.3922,
+LAP 0.1756. LAP's is close to the floor. Each asks more often on the clear half than the
+ambiguous half: KnowNo 16/30 against 11/30, LAP 23/30 against 12/30, LofreeCP 27/30 against
+18/30.
+
+Binary collapsed entirely, returning "certain" on all 60 items and scoring exactly 0.5000. That
+mirrors what AmbiK's own paper reports for Binary on GPT-3.5 and GPT-4, where HR is 0.00
+throughout.
+
+### Our method goes the other way
+
+0.7667, its best figure anywhere, higher than its 0.7143 on the 294-pair set and its 0.6250 on
+AmbiK, with **zero false alarms**: 0/30 on the clear half. These are items it has never seen,
+from templates it had no part in building, which break all three conformal methods.
+
+The sub-type pattern is unchanged and is still the limitation: referential 5/5, spatial 5/5,
+instrumental 4/5, against parametric 1/5, preconditional 1/5 and sequential 0/5. The high score
+comes from perfect specificity rather than from catching everything; 14 of 30 ambiguous items are
+still missed, almost all of them procedural.
+
 ## What is still needed
 
-30 pairs is enough to show the effect and not enough to size it. Scaling the unscreened template
-set to 75 or 100 pairs would bring the sampling-model interval clear of zero and let the
-unscreened set replace the screened tiers as the headline. That is the single most valuable
-remaining experiment for the dataset claim.
+30 pairs is enough to show the effect and not enough to size it. Under the sampling error model
+the KnowNo gap includes zero. Scaling the unscreened template set to 75 or 100 pairs would bring
+that interval clear and let the unscreened items replace the screened tiers as the headline,
+which removes the selection objection from the paper rather than managing it.
+
+One run per method here, on 30 pairs, so none of these figures has a measured standard deviation
+on this set.
