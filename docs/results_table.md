@@ -302,3 +302,79 @@ reach it by noticing the quantifier rather than by listing every combination.
   view cost nothing and in fact helped on our data.
 - The plan asymmetry in the cross-dataset comparison (ours mean 2.44 steps, AmbiK 7.41) applies
   here too, and it is the likeliest cause of the enumeration blow-ups above.
+
+
+---
+
+# Where the hardness comes from
+
+Added 2026-11-17 after the unscreened template run. Reproduce with
+`python src/decompose_hardness.py` (no API calls).
+
+Until this run, every tier of ours that was hard had also been screened against KnowNo's own
+rule, and the one tier that was never screened (`blind_150`) was not measurably harder than
+AmbiK. The hardness and the selection could not be told apart. `src/pairs_tmpl_e.py` separates
+them: 30 pairs written strictly to `docs/templates.md`, run once, never screened, never revised,
+nothing dropped.
+
+## Table 7. Four measurements, each changing one thing
+
+KnowNo, gpt-4o-mini, judge truth, held-out calibration throughout.
+
+| Set | Ours? | Template? | Screened? | Pairs | Balanced | AUROC |
+|---|---|---|---|---|---|---|
+| AmbiK | no | no | no | 100 | 0.5392 | 0.5434 |
+| blind_150 | yes | no | no | 132 | 0.5152 | 0.5308 |
+| **unscreened_30** | yes | **yes** | **NO** | 30 | **0.4167** | **0.3661** |
+| template_78 | yes | yes | yes | 72 | 0.3194 | 0.2796 |
+
+## Attribution
+
+| Step | Change | Effect |
+|---|---|---|
+| AmbiK to blind_150 | our items, written to the sub-type definitions | +0.0240 (11%) |
+| blind_150 to unscreened_30 | writing to the **templates** | **+0.0985 (45%)** |
+| unscreened_30 to template_78 | **screening** the template items | +0.0972 (44%) |
+| total | | +0.2197 |
+
+Template design and screening contribute almost equally, and our items on their own contribute
+almost nothing. The prediction recorded in `src/pairs_tmpl_e.py` before the run was that an
+unscreened draw would land above 0.3194 and that a figure near 0.40 would mean the templates
+carry most of the difficulty. It measured 0.4167.
+
+## What this licenses
+
+The templates are a transferable construction principle, not a record of which items happened to
+beat KnowNo. Items written to them by following the spec, with no screening and no revision, are
+harder than AmbiK:
+
+    unscreened_30 0.4167 against AmbiK 0.5392, gap +0.1225 +/- 0.1024,
+    lower bound +0.0201, datasets treated as fixed artifacts.
+
+Under the sampling error model the same gap is +0.1225 +/- 0.1686 and includes zero, because 30
+pairs is a small sample. So the claim holds for this dataset against this benchmark, and a claim
+about the generator needs more unscreened items.
+
+## The AUROC result is the stronger one
+
+AUROC is threshold-free, so it does not depend on qhat or on where any method's operating point
+happens to sit.
+
+    blind_150      0.5308   no template, no screening  -> normal, above 0.5
+    unscreened_30  0.3661   template, NO screening     -> inverted
+    template_78    0.2796   template, screened         -> strongly inverted
+
+The inversion appears with the **templates**, not with screening. Items written blind to the
+sub-type definitions leave KnowNo's signal pointing the right way; items written to the templates
+turn it around, before any item has been screened. Screening then deepens an inversion that the
+templates already produced.
+
+That is the mechanism claim the project has been reaching for, and it is the one part of the
+dataset work that does not depend on selection.
+
+## What is still needed
+
+30 pairs is enough to show the effect and not enough to size it. Scaling the unscreened template
+set to 75 or 100 pairs would bring the sampling-model interval clear of zero and let the
+unscreened set replace the screened tiers as the headline. That is the single most valuable
+remaining experiment for the dataset claim.
