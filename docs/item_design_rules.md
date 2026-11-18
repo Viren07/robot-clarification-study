@@ -318,7 +318,7 @@ expansion with sub-types balanced gives roughly 42 each, which is adequate.
 Either outcome is publishable. That is what makes it safe to pre-register.
 
 
-## FALSIFIED 2026-11-17: the LofreeCP transfer prediction
+## FALSIFIED 2026-11-17, then REINSTATED 2026-11-18: the LofreeCP transfer prediction
 
 This file predicted that items built against a single-token probability would leave a
 sampling-frequency method unmoved, and the 294-pair run looked like confirmation: LofreeCP moved
@@ -330,3 +330,29 @@ LofreeCP was never screened against and does not use a single-token probability.
 
 The prediction was wrong. The templates attack something more general than the signal they were
 derived from. See the "All six methods on the unscreened 30" section of docs/results_table.md.
+
+
+### Reinstated 2026-11-18. The falsification above was an artifact.
+
+The 2026-11-17 falsification rested on LofreeCP scoring 0.3333 on 30 unscreened template pairs.
+Two things were wrong with it.
+
+First, the conformal quantile was off by one (`qhat_from` took the 82nd smallest calibration
+score where split conformal wants the 81st). That was measured as worth -0.0051 to LofreeCP,
+but the measurement held lambda1 and lambda2 FIXED at their published values. The real runner
+re-tunes lambda through the same `qhat_from`, so correcting the quantile moves the whole grid
+search. Measured impact of the fix alone, same items:
+
+    unscreened 30   0.3333 -> 0.4833   (+0.1500)
+    ours 294        0.4524 -> 0.4983   (+0.0459)
+    AmbiK           0.4900 -> 0.4950   (+0.0050)
+
+Second, 30 pairs was too few. At 102 unscreened pairs LofreeCP scores 0.4902 against AmbiK's
+0.4950, a drop of 0.0048 with an interval of +/-0.1025.
+
+So the original prediction stands: items built against a single-token probability leave a
+sampling-frequency method essentially unmoved. KnowNo drops 0.1186 and LAP 0.1819 on the same
+102 pairs, both clearing zero; LofreeCP does not move at all.
+
+The claim written here on 2026-11-17, that the templates attack something more general than the
+probability signal, is withdrawn.

@@ -7,8 +7,8 @@
   "eps": 0.2,
   "calibration_items_used": 72,
   "quantile_level": 0.8194,
-  "qhat": 0.915504,
-  "keep_if_p_at_least": 0.084496,
+  "qhat": 0.8942,
+  "keep_if_p_at_least": 0.1058,
   "mc_temperature": 5.0,
   "items": 60,
   "failed": 0,
@@ -22,7 +22,7 @@
     0.219,
     0.545
   ],
-  "empirical_coverage_on_test": 0.867,
+  "empirical_coverage_on_test": 0.85,
   "target_coverage": 0.8,
   "balanced_accuracy": 0.4167,
   "balanced_accuracy_ci95": [

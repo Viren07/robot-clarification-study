@@ -444,3 +444,70 @@ which removes the selection objection from the paper rather than managing it.
 
 One run per method here, on 30 pairs, so none of these figures has a measured standard deviation
 on this set.
+
+
+---
+
+# The unscreened set at 102 pairs, and a retraction
+
+Added 2026-11-18. `python src/decompose_hardness.py` and the summaries under `results/`.
+
+Batch E (30 pairs) plus batch F (72 pairs) make 102 unscreened pairs, 17 per sub-type, 21
+scenes. Nothing in either batch was screened, revised or dropped. Both sides of the comparison
+below use the corrected conformal quantile.
+
+## Table 8. Unscreened 102 against AmbiK
+
+| Method | AmbiK | unscreened 102 | Drop | 95% | Lower | |
+|---|---|---|---|---|---|---|
+| **OURS** | 0.6250 | **0.7745** | **-0.1495** | ±0.0780 | | ours scores higher |
+| LAP (super) | 0.5250 | 0.3431 | +0.1819 | ±0.1025 | +0.0794 | clears |
+| KnowNo | 0.5500 | 0.4314 | +0.1186 | ±0.1022 | +0.0164 | clears |
+| Binary | 0.5300 | 0.5098 | +0.0202 | ±0.0780 | -0.0578 | includes 0 |
+| **LofreeCP** | 0.4950 | **0.4902** | **+0.0048** | ±0.1025 | -0.0977 | **does not move** |
+| No Help | 0.5000 | 0.5000 | 0.0000 | | | fixed by construction |
+
+## It replicates
+
+Every method lands within 0.03 of its batch-E figure at more than three times the sample:
+
+| Method | unscr30 | unscr102 | moved |
+|---|---|---|---|
+| KnowNo | 0.4167 | 0.4314 | +0.0147 |
+| LAP | 0.3167 | 0.3431 | +0.0264 |
+| LofreeCP | 0.4833 | 0.4902 | +0.0069 |
+| OURS | 0.7667 | 0.7745 | +0.0078 |
+| Binary | 0.5000 | 0.5098 | +0.0098 |
+
+The prediction recorded in `src/pairs_tmpl_f.py` before the run was that pooled KnowNo would
+land between 0.38 and 0.46. It measured 0.4314.
+
+## RETRACTION: LofreeCP does not drop
+
+The 2026-11-17 entry in this file reported that LofreeCP drops 0.1679 on unscreened template
+items and that the transfer prediction in `docs/item_design_rules.md` was therefore falsified.
+**That is withdrawn.** It rested on the off-by-one conformal quantile. Correcting it re-tunes
+LofreeCP's lambda grid, which moved the unscreened-30 figure from 0.3333 to 0.4833 on identical
+items. At 102 pairs LofreeCP sits at 0.4902 against AmbiK's 0.4950.
+
+The off-by-one had been measured as worth only -0.0051 to LofreeCP, but that measurement held
+lambda fixed while the real runner re-tunes it through the same quantile function. The impact
+estimate was wrong for LofreeCP alone, and it was wrong in the direction that produced a
+headline finding.
+
+## What the corrected picture says
+
+The templates defeat **probability-based** conformal methods and leave a sampling-frequency
+method untouched. KnowNo and LAP drop by 0.12 and 0.18 and both invert on AUROC; LofreeCP does
+not move. That is narrower than yesterday's claim and it is the claim the project predicted in
+advance, before any of these items existed.
+
+Our method reaches 0.7745 with 4 false alarms in 102 clear items, its best figure anywhere, on
+items it has never seen built from templates it had no part in making.
+
+## Still outstanding
+
+The AmbiK result files on disk still carry the old quantile. The figures above for AmbiK were
+recomputed offline from the cached calibration files, and `rescore_all.sh` has not yet been run
+for the AmbiK side. The AmbiK KnowNo mean over 6 runs (0.5392 under the old quantile) also needs
+rescoring; the single run used here is 0.5500 under both.
