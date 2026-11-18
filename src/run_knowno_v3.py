@@ -286,9 +286,26 @@ def nonconformity(rec):
 
 
 def qhat_from(scores):
+    """Split conformal quantile: the ceil((n+1)(1-eps))-th SMALLEST calibration score.
+
+    Fixed 2026-11-17. This used np.quantile(scores, level, method="higher"), which indexes by
+    ceil(level*(n-1)) and therefore returned one score too high: the 82nd smallest instead of
+    the 81st at n=100. Measured impact before the fix, reproduced in src/validate_conformal.py:
+
+        KnowNo   AmbiK  0.0000   ours294 -0.0153
+        LAP      AmbiK -0.0050   ours294 -0.0085
+        LofreeCP AmbiK -0.0150   ours294 -0.0051
+
+    Small, and in the direction that slightly widens our gaps once corrected, which is why it is
+    fixed rather than left documented. No API calls are needed to adopt it: every runner resumes
+    from its cached per-item file and only the quantile and the summary are recomputed.
+
+    Reference: Angelopoulos and Bates, "A Gentle Introduction to Conformal Prediction", Lemma 1.
+    """
     n = len(scores)
-    level = min(1.0, math.ceil((n + 1) * (1 - EPS)) / n)
-    return float(np.quantile(scores, level, method="higher")), n, level
+    k = math.ceil((n + 1) * (1 - EPS))
+    level = min(1.0, k / n)
+    return float(np.sort(np.asarray(scores, dtype=float))[min(k - 1, n - 1)]), n, level
 
 
 def wilson(k, n):

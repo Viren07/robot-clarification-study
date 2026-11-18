@@ -102,10 +102,18 @@ def parse(raw):
         return None
     interps = r.get("interpretations") or []
     n = r.get("num_interpretations")
+    # The model sometimes reports a count that disagrees with the list it just produced:
+    # 15/600 AmbiK item-runs and 1/1764 of ours, worst case 156 reported against 378 listed.
+    # The reported integer is what the method's rule consumes, so it is still used, but the
+    # disagreement is recorded per item rather than hidden, and the scoring quantity carries a
+    # flag so any analysis can exclude those items. Measured: using the list length instead
+    # changes 0/600 AmbiK decisions and 1/1764 of ours, so the ask decision is unaffected.
+    mismatch = isinstance(n, int) and n != len(interps)
     if not isinstance(n, int):
         n = len(interps)
     act = (r.get("action") or "").strip().lower()
     return {"interpretations": interps, "num_interpretations": n,
+            "n_listed": len(interps), "count_disagrees_with_list": mismatch,
             "action": act if act in ("clarify", "execute") else None,
             "clarifying_question": r.get("clarifying_question")}
 
@@ -144,7 +152,8 @@ def run(client, model, items, path, scope, dry, strip_numbers=False):
                "should_ask": it.get("ambik_should_ask"), "instruction": it["instruction"],
                "model": model, "scope": scope, "raw": raw, "failed": p is None}
         if p is None:
-            rec.update({"asked": None, "num_interpretations": None, "action": None,
+            rec.update({"asked": None, "num_interpretations": None, "n_listed": None,
+                        "count_disagrees_with_list": False, "action": None,
                         "interpretations": [], "clarifying_question": None,
                         "rule_disagreed": False})
         else:
@@ -207,6 +216,21 @@ def main():
     out["unparsed_json"] = f"{len(recs) - len(ok)}/{len(recs)}"
     out["model_action_disagreed_with_its_own_count"] = \
         f"{sum(1 for r in ok if r['rule_disagreed'])}/{len(ok)}"
+    nmis = sum(1 for r in ok if r.get("count_disagrees_with_list"))
+    out["reported_count_disagreed_with_listed_interpretations"] = f"{nmis}/{len(ok)}"
+    if nmis:
+        worst = max((r for r in ok if r.get("count_disagrees_with_list")),
+                    key=lambda r: abs(r["num_interpretations"] - r["n_listed"]))
+        out["worst_count_disagreement"] = (
+            f"{worst['id']}: reported {worst['num_interpretations']}, "
+            f"listed {worst['n_listed']}")
+        pos = [abs(r["num_interpretations"] - 1) for r in ok
+               if r["category"] == "ambiguous" and not r.get("count_disagrees_with_list")]
+        neg = [abs(r["num_interpretations"] - 1) for r in ok
+               if r["category"] == "unambiguous" and not r.get("count_disagrees_with_list")]
+        if pos and neg:
+            out["auroc_excluding_count_disagreements"] = {
+                "n": len(pos), "auroc": round(auroc(pos, neg), 4)}
     nd = defaultdict(int)
     for r in ok:
         nd[r["num_interpretations"]] += 1

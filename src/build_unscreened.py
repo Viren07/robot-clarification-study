@@ -16,9 +16,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from build_paired import SC, CODE, GROUPS, scene_text          # noqa: E402
-from pairs_tmpl_e import PAIRS                                  # noqa: E402
+from pairs_tmpl_e import PAIRS as PAIRS_E                       # noqa: E402
+from pairs_tmpl_f import PAIRS as PAIRS_F                       # noqa: E402
 
-OUT = ROOT / "data/paired/unscreened/tmpl_e_30.json"
+# Batch E (30) and batch F (72) are one unscreened set of 102 pairs, 17 per sub-type.
+PAIRS = PAIRS_E + PAIRS_F
+
+OUT = ROOT / "data/paired/unscreened/tmpl_ef_102.json"
 TYPES = ["referential", "instrumental", "parametric", "spatial", "sequential", "preconditional"]
 
 out = []
@@ -26,7 +30,7 @@ for t in TYPES:
     for i, p in enumerate([x for x in PAIRS if x["sub"] == t], 1):
         aid, cid = f"amb_UE{CODE[t]}{i:02d}", f"unamb_UE{CODE[t]}{i:02d}"
         common = dict(scene_context=scene_text(p["sc"]), scene_id=f"S{p['sc']}",
-                      group=GROUPS[t], source="unscreened_30",
+                      group=GROUPS[t], source="unscreened_102",
                       why_ambiguous=f"{t.upper()}: {p['why']}")
         out.append(dict(id=aid, instruction=p["a"], category="ambiguous", ambiguity_type=t,
                         instruction_type=f"{t}: ambiguity outside the scored step",
@@ -43,11 +47,11 @@ for t in TYPES:
                         **common))
 
 byid = {x["id"]: x for x in out}
-assert len(out) == 60
+assert len(out) == 204, len(out)
 assert all(byid[x["paired_with"]]["paired_with"] == x["id"] for x in out), "pairing not symmetric"
 assert all(byid[x["paired_with"]]["category"] != x["category"] for x in out), "category clash"
 assert all(byid[x["paired_with"]]["scene_id"] == x["scene_id"] for x in out), "scene clash"
-assert len({x["instruction"] for x in out}) == 60, "duplicate instruction"
+assert len({x["instruction"] for x in out}) == len(out), "duplicate instruction"
 
 # must not overlap the calibration set it will be scored against
 cal = {x["id"] for x in json.loads(
