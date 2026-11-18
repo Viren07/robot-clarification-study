@@ -1,0 +1,59 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "48/102 asked, 48/102 right",
+    "unambiguous_direct": "33/102 asked, 69/102 right"
+  },
+  "correct_help_rate": 0.5735,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 204,
+  "unparsed": 0,
+  "scored": 204,
+  "balanced_accuracy": 0.5735,
+  "plain_accuracy_not_comparable_across_datasets": 0.5735,
+  "correct": 117,
+  "ask_rate_on_clear": 0.3235,
+  "asked_on_clear": "33/102",
+  "ask_rate_on_ambiguous": 0.4706,
+  "asked_on_ambiguous": "48/102",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "9/17",
+    "parametric": "7/17",
+    "preconditional": "13/17",
+    "referential": "7/17",
+    "sequential": "3/17",
+    "spatial": "9/17"
+  },
+  "backbone": "gpt-4o-mini",
+  "dataset": "unscr102",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "ablation": "no-scene",
+  "ablation_note": "enumeration and groundability kept, scene withheld",
+  "unparsed_json": "0/204",
+  "model_action_disagreed_with_its_own_count": "0/204",
+  "reported_count_disagreed_with_listed_interpretations": "0/204",
+  "num_interpretations_distribution": {
+    "0": 2,
+    "1": 123,
+    "2": 70,
+    "3": 6,
+    "4": 2,
+    "6": 1
+  },
+  "mean_num_interpretations_ambiguous": 1.608,
+  "mean_num_interpretations_unambiguous": 1.284,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 102,
+    "auroc": 0.5878
+  },
+  "ask_rate_ci95_on_clear": [
+    0.241,
+    0.419
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.377,
+    0.567
+  ]
+}

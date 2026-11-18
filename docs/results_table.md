@@ -567,3 +567,72 @@ figure is one run and should be repeated before it carries weight in the paper.
 KnowNo and LAP drop by 0.109 and 0.177 on unscreened template items, both clearing zero, and
 both invert on AUROC. Our method goes the other way, reaching 0.7745 with 4 false alarms in 102
 clear items. Binary and No Help are floored by construction and carry no information either way.
+
+
+---
+
+# Ablation of our method
+
+Added 2026-11-18. Tier 1 item 3. `run_ablation.sh`, one run per arm.
+
+The method is enumeration + a groundability constraint + the scene. Each arm removes exactly one.
+
+## Table 10. Unscreened 102, the hard items
+
+| Arm | Balanced | vs full | AUROC | Ask clear | Ask ambiguous | Cost of removal |
+|---|---|---|---|---|---|---|
+| **full** | **0.7745** | | 0.7793 | 4/102 | 60/102 | |
+| no-scene | 0.5735 | -0.2010 | 0.5878 | 33/102 | 48/102 | +0.2010 ±0.0839, clears |
+| cot-only | 0.5539 | -0.2206 | 0.5539 | 7/102 | 18/102 | +0.2206 ±0.0679, clears |
+| no-ground | 0.5000 | -0.2745 | 0.5918 | 102/102 | 102/102 | +0.2745 ±0.0513, clears |
+
+Every component earns its place, and every removal clears zero.
+
+## Table 11. AmbiK, the easier items
+
+| Arm | Balanced | vs full | AUROC | Ask clear | Ask ambiguous | Cost of removal |
+|---|---|---|---|---|---|---|
+| **full** | **0.6250** (sd 0.0180, 3 runs) | | 0.6373 | 31-37/100 | 57-61/100 | |
+| cot-only | 0.6550 | **+0.0300** | 0.6550 | 26/100 | 57/100 | -0.0300 ±0.0680, no effect |
+| no-scene | 0.5650 | -0.0600 | 0.5450 | 39/100 | 52/100 | +0.0600 ±0.0714, no effect |
+| no-ground | 0.5100 | -0.1150 | 0.6108 | 97/100 | 99/100 | +0.1150 ±0.0281, clears |
+
+Only the groundability constraint survives on AmbiK. The enumeration and the scene add nothing
+measurable there, and the enumeration is very slightly negative.
+
+## The finding
+
+| Dataset | full | cot-only | enumeration worth |
+|---|---|---|---|
+| unscreened 102 | 0.7745 | 0.5539 | **+0.2206** |
+| AmbiK | 0.6250 | 0.6550 | **-0.0300** |
+
+**The enumeration earns its place precisely where the task is hard, and is redundant where it is
+not.** On AmbiK, ordinary prompted reasoning matches it, so a reviewer who only saw the AmbiK
+column would be right to say the enumeration is decorative. On items built to defeat
+probability-based uncertainty, removing the enumeration costs 22 points.
+
+That is a better claim than a win column: the method is not generically stronger, it is stronger
+on the failure mode the dataset isolates.
+
+## What each component actually does
+
+The two mechanisms separate cleanly, and they are not the same mechanism.
+
+**Groundability controls the operating point.** Removing it makes the method ask on 102/102 clear
+and 102/102 ambiguous items on the unscreened set, and 97/100 and 99/100 on AmbiK. Without the
+requirement that a reading be executable in the scene, almost every item admits more than one
+interpretation and the clarify rule fires on everything. Its AUROC stays above 0.5 (0.5918 and
+0.6108), so the signal is still there; what is lost is the threshold. This is the same mechanism
+behind the enumeration blow-ups: unconstrained enumeration runs away.
+
+**Enumeration and the scene provide the signal, and only on hard items.** Removing the scene
+costs 0.2010 on the unscreened set and nothing measurable on AmbiK. Removing the enumeration
+costs 0.2206 on the unscreened set and nothing on AmbiK.
+
+## Caveats
+
+One run per arm. The full method has three runs on AmbiK and one on the unscreened 102, so the
+unscreened comparison is one run against one run. Zero unparsed JSON on all six arm-dataset
+combinations. `cot-only` has no interpretation count, so its AUROC equals its balanced accuracy
+by construction, as with Binary.

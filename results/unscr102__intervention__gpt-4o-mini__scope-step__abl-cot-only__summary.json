@@ -1,0 +1,55 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "18/102 asked, 18/102 right",
+    "unambiguous_direct": "7/102 asked, 95/102 right"
+  },
+  "correct_help_rate": 0.5539,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 204,
+  "unparsed": 0,
+  "scored": 204,
+  "balanced_accuracy": 0.5539,
+  "plain_accuracy_not_comparable_across_datasets": 0.5539,
+  "correct": 113,
+  "ask_rate_on_clear": 0.0686,
+  "asked_on_clear": "7/102",
+  "ask_rate_on_ambiguous": 0.1765,
+  "asked_on_ambiguous": "18/102",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "1/17",
+    "parametric": "0/17",
+    "preconditional": "0/17",
+    "referential": "8/17",
+    "sequential": "1/17",
+    "spatial": "8/17"
+  },
+  "backbone": "gpt-4o-mini",
+  "dataset": "unscr102",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "ablation": "cot-only",
+  "ablation_note": "no enumeration: reason step by step then answer one yes/no question. num_interpretations is 2 or 1 to fit the shared scoring path and counts nothing, so AUROC here equals balanced accuracy.",
+  "unparsed_json": "0/204",
+  "model_action_disagreed_with_its_own_count": "0/204",
+  "reported_count_disagreed_with_listed_interpretations": "0/204",
+  "num_interpretations_distribution": {
+    "1": 179,
+    "2": 25
+  },
+  "mean_num_interpretations_ambiguous": 1.176,
+  "mean_num_interpretations_unambiguous": 1.069,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 102,
+    "auroc": 0.5539
+  },
+  "ask_rate_ci95_on_clear": [
+    0.034,
+    0.135
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.115,
+    0.262
+  ]
+}
