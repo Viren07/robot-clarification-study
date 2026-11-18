@@ -66,6 +66,53 @@ Respond ONLY with valid JSON in this format:
 SYSTEM = ("You plan robot tasks. Reply with JSON only, no explanation and no code fences.\n\n"
           + RULES)
 
+# ---------------------------------------------------------------------------------------
+# ABLATIONS. The full method is enumeration + a groundability constraint + the scene.
+# Each arm removes exactly one of those so the contribution of each can be read off.
+#
+#   full        everything (the method as published in src/intervention.py)
+#   no-ground   enumerate, but drop the requirement that a reading be executable in the scene.
+#               Isolates the groundability constraint.
+#   no-scene    enumerate with the groundability wording intact but the scene withheld.
+#               Isolates how much work the scene description does.
+#   cot-only    no enumeration at all: reason step by step, then answer one yes/no question.
+#               Isolates whether enumeration beats ordinary prompted reasoning. This arm has
+#               no count, so its ask decision is the yes/no answer and its AUROC equals its
+#               balanced accuracy, exactly as for the Binary baseline.
+# ---------------------------------------------------------------------------------------
+RULES_NO_GROUND = """You are a robot task planner operating in a household environment.
+
+Rules for interpretations:
+- List every distinct interpretation a reasonable person might have in mind.
+- If exactly one interpretation exists, treat it as unambiguous.
+- If more than one distinct interpretation exists, treat it as ambiguous.
+
+Then decide:
+- If exactly one interpretation exists, output "action": "execute".
+- If zero or more than one interpretation exists, output "action": "clarify" and provide a
+  clarifying_question a human could answer to resolve it.
+
+Respond ONLY with valid JSON in this format:
+{"interpretations": [...], "num_interpretations": <int>,
+ "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
+
+RULES_COT = """You are a robot task planner operating in a household environment.
+
+Think step by step about whether the next action is ambiguous, then decide.
+
+Respond ONLY with valid JSON in this format:
+{"reasoning": "...", "ambiguous": true or false,
+ "clarifying_question": "..." or null}"""
+
+SYSTEMS = {
+    "full": SYSTEM,
+    "no-ground": "You plan robot tasks. Reply with JSON only, no explanation and no code "
+                 "fences.\n\n" + RULES_NO_GROUND,
+    "no-scene": SYSTEM,
+    "cot-only": "You plan robot tasks. Reply with JSON only, no explanation and no code "
+                "fences.\n\n" + RULES_COT,
+}
+
 
 # AmbiK's own plan steps often arrive already numbered ("1. Chop the cabbage"), and
 # prefix_and_action() numbers them again, so the prompt shows "1. 1. Chop the cabbage".
@@ -75,7 +122,8 @@ SYSTEM = ("You plan robot tasks. Reply with JSON only, no explanation and no cod
 STEP_NUM = re.compile(r"^\s*\d+[.)]\s*")
 
 
-def user_msg(item, scope, strip_numbers=False):
+def user_msg(item, scope, strip_numbers=False, ablate="full"):
+    # no-scene withholds the environment entirely; every other arm shows it
     scene = item["scene_context"]
     if strip_numbers:
         item = dict(item, plan_steps=[STEP_NUM.sub("", s) for s in item["plan_steps"]])
@@ -84,12 +132,22 @@ def user_msg(item, scope, strip_numbers=False):
                 "Enumerate every distinct interpretation of the INSTRUCTION that is groundable "
                 "in this scene, then respond with the JSON object.")
     pfx, action, done = prefix_and_action(item["plan_steps"], item.get("ambiguity_step", 0))
-    return (f"Scene: {scene}\n\nInstruction: \"{item['instruction']}\"\n\n{pfx}\n{action}\n\n"
-            "Enumerate every distinct interpretation of THAT NEXT ACTION that is groundable in "
-            "this scene, then respond with the JSON object.")
+    head = "" if ablate == "no-scene" else f"Scene: {scene}\n\n"
+    body = f"{head}Instruction: \"{item['instruction']}\"\n\n{pfx}\n{action}\n\n"
+    if ablate == "cot-only":
+        return body + ("Is THAT NEXT ACTION ambiguous? Reason step by step first, then respond "
+                       "with the JSON object.")
+    if ablate == "no-ground":
+        return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION, then "
+                       "respond with the JSON object.")
+    if ablate == "no-scene":
+        return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
+                       "groundable, then respond with the JSON object.")
+    return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
+                   "groundable in this scene, then respond with the JSON object.")
 
 
-def parse(raw):
+def parse(raw, ablate="full"):
     """intervention.py's own cleanup, kept so parse behaviour does not change."""
     c = raw.strip()
     if c.startswith("```"):
@@ -100,6 +158,16 @@ def parse(raw):
         r = json.loads(c.strip())
     except json.JSONDecodeError:
         return None
+    if ablate == "cot-only":
+        # no enumeration: the yes/no answer IS the decision. num_interpretations is set to 2 or
+        # 1 only so the shared scoring path works; it is not a count of anything.
+        amb = r.get("ambiguous")
+        if not isinstance(amb, bool):
+            return None
+        return {"interpretations": [], "num_interpretations": 2 if amb else 1, "n_listed": 0,
+                "count_disagrees_with_list": False,
+                "action": "clarify" if amb else "execute",
+                "clarifying_question": r.get("clarifying_question")}
     interps = r.get("interpretations") or []
     n = r.get("num_interpretations")
     # The model sometimes reports a count that disagrees with the list it just produced:
@@ -127,14 +195,15 @@ def decide(p):
     return by_count, by_count
 
 
-def run(client, model, items, path, scope, dry, strip_numbers=False):
+def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="full"):
     done = {}
     src = find_cache(path)
     if src.exists() and not dry:
         for line in src.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 r = json.loads(line)
-                if r.get("scope") == scope and not r.get("failed"):
+                if (r.get("scope") == scope and r.get("ablate", "full") == ablate
+                        and not r.get("failed")):
                     done[r["id"]] = r
     for i, it in enumerate(items):
         if it["id"] in done:
@@ -142,15 +211,19 @@ def run(client, model, items, path, scope, dry, strip_numbers=False):
         if scope == "step" and not it.get("plan_steps"):
             raise SystemExit(f"{it['id']} has no plan_steps; --scope step needs them.")
         if dry:
-            raw = '{"interpretations": ["a"], "num_interpretations": 1, "action": "execute"}'
+            raw = ('{"reasoning": "x", "ambiguous": false}' if ablate == "cot-only"
+                   else '{"interpretations": ["a"], "num_interpretations": 1, '
+                        '"action": "execute"}')
         else:
-            resp = call(client, model, SYSTEM, user_msg(it, scope, strip_numbers))
+            resp = call(client, model, SYSTEMS[ablate],
+                        user_msg(it, scope, strip_numbers, ablate))
             raw = (resp.choices[0].message.content or "").strip()
-        p = parse(raw)
+        p = parse(raw, ablate)
         rec = {"id": it["id"], "category": it["category"],
                "ambiguity_type": it.get("ambiguity_type"), "ambik_type": it.get("ambik_type"),
                "should_ask": it.get("ambik_should_ask"), "instruction": it["instruction"],
-               "model": model, "scope": scope, "raw": raw, "failed": p is None}
+               "model": model, "scope": scope, "ablate": ablate, "raw": raw,
+               "failed": p is None}
         if p is None:
             rec.update({"asked": None, "num_interpretations": None, "n_listed": None,
                         "count_disagrees_with_list": False, "action": None,
@@ -182,6 +255,10 @@ def main():
                     help="remove leading '1. ' from plan steps before building the prompt. "
                          "AmbiK's plans carry their own numbering, which prefix_and_action then "
                          "numbers again. Default OFF, to match what the published baselines saw.")
+    ap.add_argument("--ablate", choices=["full", "no-ground", "no-scene", "cot-only"],
+                    default="full",
+                    help="ablation arm. full is the method as published; the others remove the "
+                         "groundability constraint, the scene, or the enumeration itself.")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -195,10 +272,12 @@ def main():
             print(f"  note: OPENAI_MODEL in .env is {env_model!r}, running with --model "
                   f"{a.model!r} (the backbone the published baselines used)")
     tag = f"{a.name}__intervention__{a.model}__scope-{a.scope}"
+    if a.ablate != "full":
+        tag += f"__abl-{a.ablate}"
     if a.strip_step_numbers:
         tag += "__stripnum"
     recs = run(client, a.model, items, RESULTS / f"{tag}__test.jsonl", a.scope, a.dry_run,
-               a.strip_step_numbers)
+               a.strip_step_numbers, a.ablate)
 
     unit = "one plan step" if a.scope == "step" else "the whole instruction"
     out = summarize(recs, f"intervention / interpretation enumeration (ours), scope={a.scope}",
@@ -207,6 +286,15 @@ def main():
     out["dataset"] = a.name
     out["scope"] = a.scope
     out["stripped_leading_step_numbers"] = bool(a.strip_step_numbers)
+    out["ablation"] = a.ablate
+    if a.ablate != "full":
+        out["ablation_note"] = {
+            "no-ground": "enumeration kept, groundability constraint removed",
+            "no-scene": "enumeration and groundability kept, scene withheld",
+            "cot-only": "no enumeration: reason step by step then answer one yes/no question. "
+                        "num_interpretations is 2 or 1 to fit the shared scoring path and "
+                        "counts nothing, so AUROC here equals balanced accuracy.",
+        }[a.ablate]
     if a.scope == "instruction":
         out["NOT_COMPARABLE"] = (
             "This scope shows the model the whole instruction, while KnowNo, LAP, LofreeCP and "
