@@ -505,9 +505,65 @@ advance, before any of these items existed.
 Our method reaches 0.7745 with 4 false alarms in 102 clear items, its best figure anywhere, on
 items it has never seen built from templates it had no part in making.
 
-## Still outstanding
+## Settled 2026-11-18: every number below is on the corrected quantile
 
-The AmbiK result files on disk still carry the old quantile. The figures above for AmbiK were
-recomputed offline from the cached calibration files, and `rescore_all.sh` has not yet been run
-for the AmbiK side. The AmbiK KnowNo mean over 6 runs (0.5392 under the old quantile) also needs
-rescoring; the single run used here is 0.5500 under both.
+`rescore_all.sh` was run, and `src/rescore_repeats.py` then rescored the AmbiK repeat runs it
+did not cover, offline. The AmbiK means under the fixed quantile:
+
+| Method | AmbiK | sd | runs |
+|---|---|---|---|
+| KnowNo | 0.5400 | 0.0221 | 6 |
+| LAP (super) | 0.5200 | 0.0091 | 4 |
+| LofreeCP | 0.5188 | 0.0309 | 4 |
+| Binary | 0.5300 | - | 1 |
+| No Help | 0.5000 | exact | - |
+| OURS | 0.6250 | 0.0180 | 3 |
+
+# Table 9. The definitive comparison
+
+| Method | AmbiK | ours 294 | unscreened 102 | gap 294 | gap 102 | 102 clears? |
+|---|---|---|---|---|---|---|
+| **OURS** | 0.6250 | 0.7143 | **0.7745** | -0.0893 | **-0.1495** | ours higher |
+| LAP (super) | 0.5200 | 0.4354 | 0.3431 | +0.0846 | **+0.1769** | yes, lower +0.1213 |
+| KnowNo | 0.5400 | 0.4269 | 0.4314 | +0.1131 | **+0.1086** | yes, lower +0.0509 |
+| Binary | 0.5300 | 0.5204 | 0.5098 | +0.0096 | +0.0202 | no |
+| LofreeCP | 0.5188 | 0.4983 | 0.4902 | +0.0205 | +0.0286 | no |
+| No Help | 0.5000 | 0.5000 | 0.5000 | 0.0000 | 0.0000 | fixed by construction |
+
+AUROC, threshold-free:
+
+| Method | AmbiK | ours 294 | unscreened 102 |
+|---|---|---|---|
+| OURS | 0.6373 | 0.7208 | **0.7793** |
+| KnowNo | 0.5434 | 0.4297 | 0.4208 |
+| LofreeCP | 0.5724 | 0.5476 | **0.4361** |
+| LAP (super) | 0.5063 | 0.4185 | 0.2677 |
+
+## LofreeCP: unmoved at its operating point, inverted threshold-free
+
+These two facts look contradictory and are not:
+
+| Set | balanced | ask clear | ask ambiguous | AUROC entropy |
+|---|---|---|---|---|
+| AmbiK | 0.4900 | 62/100 | 62/100 | 0.5585 |
+| ours 294 | 0.4983 | 128/294 | 143/294 | 0.5476 |
+| unscreened 102 | 0.4902 | 54/102 | 53/102 | **0.4361** |
+
+LofreeCP's calibrated threshold leaves it asking at almost exactly the same rate on both halves
+of every dataset, so its balanced accuracy is pinned near 0.50 whatever it is shown. That makes
+the metric insensitive for this method rather than informative. Threshold-free, its signal does
+invert on unscreened template items, 0.5724 to 0.4361.
+
+So the position on the transfer prediction, after the retraction and this correction:
+
+- At the operating point, LofreeCP does not move. The prediction holds.
+- Threshold-free, it inverts like the other two. The prediction does not hold.
+
+Both statements are now measured on 102 unscreened pairs with a correct quantile. The AUROC
+figure is one run and should be repeated before it carries weight in the paper.
+
+## What the whole thing supports
+
+KnowNo and LAP drop by 0.109 and 0.177 on unscreened template items, both clearing zero, and
+both invert on AUROC. Our method goes the other way, reaching 0.7745 with 4 false alarms in 102
+clear items. Binary and No Help are floored by construction and carry no information either way.
