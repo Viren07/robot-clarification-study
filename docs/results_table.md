@@ -703,9 +703,59 @@ But the AUROC **inversion** on our items disappears, 0.4208 to 0.5119. That inve
 the project's stronger claims, and a substantial part of it depended on the clear items' plan
 decomposition rather than on their instructions alone.
 
-**Provisional.** The replanned AmbiK run scored only 100 of its 200 items, because the KnowNo
-pass was started before the replan finished writing the file. The +0.0853 figure and the 0.6604
-AUROC are therefore on 50 AmbiK pairs and must be re-run.
+## Completed 2026-11-20: the full AmbiK replanned run
+
+The earlier +0.0853 rested on 100 of AmbiK's 200 items. With all 200 scored, AmbiK replanned is
+0.5700 (AUROC 0.6306), not 0.6000, and the gap is **+0.0553, not +0.0853**.
+
+| | AmbiK | ours 102 | gap | 95% | lower | |
+|---|---|---|---|---|---|---|
+| own published plans | 0.5400 | 0.4314 | **+0.1086** | ±0.0577 | +0.0509 | clears |
+| harmonized plans | 0.5700 | 0.5147 | +0.0553 | ±0.0780 | -0.0227 | **includes 0** |
+
+Under the sampling model the harmonized gap is +0.0553 ±0.1198, also including zero.
+
+**So the dataset-harder claim does not survive plan harmonization at the 95% level.** It halves
+and loses significance. This has to be stated; it is the single most important caveat the project
+has produced.
+
+## The ask pattern flips, which is the mechanism
+
+| | ask clear | ask ambiguous | |
+|---|---|---|---|
+| ours, own plans | 48/102 | 34/102 | asks MORE on clear: inverted |
+| ours, harmonized | 45/102 | 48/102 | correct direction, weak |
+| AmbiK, own plans | 32/100 | 42/100 | correct direction |
+| AmbiK, harmonized | 25/100 | 39/100 | correct direction, stronger |
+
+AUROC follows: ours 0.4208 to 0.5119, AmbiK 0.5434 to 0.6306.
+
+The template mechanism needs the clear item's plan to be three interchangeable same-verb actions,
+so the option generator cannot tell which comes first and spreads probability across them. The
+replanner rewrites that as "Take the timer from its current location." / "Place the timer in the
+colander." / ... and the scored step becomes fully determined, so the false alarm disappears.
+Clear-half asking falls from 48 to 45 while ambiguous-half asking rises from 34 to 48.
+
+## The claim, restated accurately
+
+Our dataset is harder than AmbiK for KnowNo **when each dataset is scored on its own published
+plans**: +0.1086, interval excluding zero. Rescored on third-party harmonized plans the gap
+halves to +0.0553 and no longer excludes zero.
+
+The difficulty is therefore a property of the dataset as constructed, instructions **together
+with their plan decomposition**, and not of the instructions alone. The same is true of the
+AUROC inversion, which does not survive harmonization at all.
+
+## The same fact read as a result rather than a limitation
+
+KnowNo's vulnerability depends on plan granularity. Given a coarse plan with one step per named
+sub-action it fails and its signal inverts. Given a granular plan that separates taking from
+placing, the scored step is determined, the false alarms stop, and it behaves correctly, on both
+datasets: AmbiK's own AUROC improves from 0.5434 to 0.6306 under the same treatment.
+
+That is a usable finding for anyone deploying KnowNo, and it is better reported as such than
+buried as a caveat. It also explains why AmbiK's authors, whose plans average 7.44 granular
+steps, saw KnowNo behave non-degenerately where our coarse plans break it.
 
 ## What to report
 
