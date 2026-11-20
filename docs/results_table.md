@@ -636,3 +636,89 @@ One run per arm. The full method has three runs on AmbiK and one on the unscreen
 unscreened comparison is one run against one run. Zero unparsed JSON on all six arm-dataset
 combinations. `cot-only` has no interpretation count, so its AUROC equals its balanced accuracy
 by construction, as with Binary.
+
+---
+
+# Item 4: harmonized plans. Mixed, and the original plans stay primary
+
+Added 2026-11-20. `run_replan.sh`, `src/check_replan.py`.
+
+`regenerate_plans.py` was finally run end to end on AmbiK and the unscreened 102, with one model
+(`gpt-4o`), one prompt and one temperature on both sides. The structural check built into stage 1
+caught problems, which is why it was staged.
+
+## It fixed one confound and created two
+
+**1. The cross-dataset asymmetry it was built for: largely fixed.**
+
+| | mean steps | context before scored step |
+|---|---|---|
+| ours, original | 2.44 | 0.14 |
+| AmbiK, original | 7.41 | 2.14 |
+| | 3.0x apart | 15x apart |
+| ours, replanned | 6.08 | 2.00 |
+| AmbiK, replanned | 6.45 | 3.52 |
+| | **1.06x apart** | 1.75x apart |
+
+Plan length is now effectively matched. Context is much closer but not equal.
+
+**2. The template structure on our clear items: destroyed.**
+
+| | before | after |
+|---|---|---|
+| exactly three plan steps | 102/102 | **0/102** |
+| one verb throughout | 102/102 | **0/102** |
+| step counts | all 3 | 6 in 27, 7 in 49, 8 in 26 |
+
+The replanner decomposes each named sub-action into several physical steps, so three parallel
+actions become six to eight:
+
+    instruction  "Put the timer in the colander, then put the chef's knife on the soup bowl
+                  and put the stick blender in the cupboard."
+    our plan     3 steps, one per sub-action, same verb throughout
+    replanned    "Take the timer from its current location." / "Place the timer in the
+                 colander." / "Take the chef's knife..." ... 6 steps
+
+This matters because the clear items' three-same-verb shape is part of the template mechanism,
+not packaging. Replanning removes it.
+
+**3. Within-pair scored-step matching: made much worse.**
+
+Before, 301 of 330 pairs had both halves scored at the same step (91%). After, 25 of 102 (25%).
+The replanner picks the scored step independently per item, so the two halves of a pair now
+usually land on different steps. Item 4 was partly meant to fix the 29 mismatched pairs found on
+2026-11-17; it produced 77 instead.
+
+## The measured effect on the result
+
+| | AmbiK | unscreened 102 | gap |
+|---|---|---|---|
+| original plans | 0.5400 | 0.4314 | **+0.1086** |
+| harmonized plans | 0.6000 | 0.5147 | +0.0853 |
+| AUROC, original | 0.5434 | 0.4208 | inverted on ours |
+| AUROC, harmonized | 0.6604 | 0.5119 | no longer inverted |
+
+The gap survives harmonization at +0.0853 against +0.1086, so it is not purely a plan artifact.
+But the AUROC **inversion** on our items disappears, 0.4208 to 0.5119. That inversion was one of
+the project's stronger claims, and a substantial part of it depended on the clear items' plan
+decomposition rather than on their instructions alone.
+
+**Provisional.** The replanned AmbiK run scored only 100 of its 200 items, because the KnowNo
+pass was started before the replan finished writing the file. The +0.0853 figure and the 0.6604
+AUROC are therefore on 50 AmbiK pairs and must be re-run.
+
+## What to report
+
+Original plans stay primary, for three reasons that are about fairness rather than convenience.
+Each dataset ships with its own plans and AmbiK is distributed that way, so comparing published
+artifacts is the comparison a reader can reproduce. Harmonizing moves BOTH datasets away from
+themselves rather than bringing one to the other. And the harmonized version fixes one confound
+while introducing two, so it is not unambiguously cleaner.
+
+Harmonized plans go in as a robustness check with all three effects stated: the gap narrows but
+holds, the inversion does not hold, and the within-pair step matching degrades.
+
+The honest statement about the inversion, which is weaker than what this file said before:
+KnowNo's signal inverts on our items **as the dataset is constructed, plans included**. Scored
+on a third party's plan decomposition the inversion does not survive, though the balanced
+accuracy gap does.
