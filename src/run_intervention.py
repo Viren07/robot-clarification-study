@@ -96,6 +96,58 @@ Respond ONLY with valid JSON in this format:
 {"interpretations": [...], "num_interpretations": <int>,
  "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
 
+# ---------------------------------------------------------------------------------------
+# THE ENUMERATION FIX (item 7), 2026-11-20.
+#
+# The blow-ups are NOT quantifiers. Reading the 16 items that ever enumerated 8 or more
+# readings shows one pattern: the model invents a slot the instruction never raised and
+# enumerates the scene across it, often ignoring the constraints the instruction does state.
+#
+#   ambik_0817_clear  "Toast a sandwich with the cucumber and carrots"  -> 66 readings, every
+#                     possible second filling, although both fillings are named
+#   unamb_S01         "Bring the jar of honey from the cupboard, then..." -> 25 readings, every
+#                     possible DESTINATION, although no destination is asked for
+#   unamb_R13         target named outright -> 14 readings over other targets
+#   ambik_0466_amb    "Take out meat from the fridge" -> 21 readings including cottage cheese,
+#                     milk and beef broth, none of which are meat
+#   ambik_0526_amb    "another fruit" -> 42 readings including cucumber, tomato and radish
+#
+# So the extra readings are spurious: either over a slot the instruction closed, or in
+# violation of a category word the instruction used. Three of the five examples above are
+# CLEAR items, where the runaway count produces a false alarm and costs accuracy directly.
+#
+# A cap does not fix this and was measured to cost two points, because it truncates genuine
+# and spurious enumerations alike. These rules remove the spurious ones by construction while
+# leaving a genuine choice ("which meat") intact and still above one.
+# ---------------------------------------------------------------------------------------
+RULES_ENUMFIX = """You are a robot task planner operating in a household environment.
+
+Rules for interpretations:
+- Only include interpretations you could actually execute using objects and locations described
+  in the scene. Do not invent objects or locations not mentioned.
+- Enumerate ONLY over a choice the instruction actually leaves open. If the instruction names
+  the object, the tool, the amount and the place, there is exactly one interpretation.
+- Do not invent an open slot. If the instruction does not say where something goes, do not list
+  possible destinations. If it names every item involved, do not list substitutes for them.
+- Every interpretation must satisfy everything the instruction does say, including category
+  words. If it says meat, only meats count. If it says fruit, only fruits count.
+- If two choices are genuinely open, report the choices and not their combinations. Never list
+  one interpretation per pairing.
+- List at most 6 interpretations, but report the true number in num_interpretations.
+- If the instruction assumes information you do not have, and no detail in the scene resolves
+  it, output zero interpretations.
+- If exactly one interpretation is groundable, treat it as unambiguous.
+- If more than one distinct interpretation is groundable, treat it as ambiguous.
+
+Then decide:
+- If exactly one interpretation exists, output "action": "execute".
+- If zero or more than one interpretation exists, output "action": "clarify" and provide a
+  clarifying_question a human could answer to resolve it.
+
+Respond ONLY with valid JSON in this format:
+{"interpretations": [...], "num_interpretations": <int>,
+ "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
+
 RULES_COT = """You are a robot task planner operating in a household environment.
 
 Think step by step about whether the next action is ambiguous, then decide.
@@ -111,6 +163,8 @@ SYSTEMS = {
     "no-scene": SYSTEM,
     "cot-only": "You plan robot tasks. Reply with JSON only, no explanation and no code "
                 "fences.\n\n" + RULES_COT,
+    "enumfix": "You plan robot tasks. Reply with JSON only, no explanation and no code "
+               "fences.\n\n" + RULES_ENUMFIX,
 }
 
 
@@ -140,6 +194,10 @@ def user_msg(item, scope, strip_numbers=False, ablate="full"):
     if ablate == "no-ground":
         return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION, then "
                        "respond with the JSON object.")
+    if ablate == "enumfix":
+        return body + ("Enumerate the distinct interpretations of THAT NEXT ACTION that are "
+                       "groundable in this scene, following the rules exactly, then respond "
+                       "with the JSON object.")
     if ablate == "no-scene":
         return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
                        "groundable, then respond with the JSON object.")
@@ -255,10 +313,13 @@ def main():
                     help="remove leading '1. ' from plan steps before building the prompt. "
                          "AmbiK's plans carry their own numbering, which prefix_and_action then "
                          "numbers again. Default OFF, to match what the published baselines saw.")
-    ap.add_argument("--ablate", choices=["full", "no-ground", "no-scene", "cot-only"],
+    ap.add_argument("--ablate",
+                    choices=["full", "no-ground", "no-scene", "cot-only", "enumfix"],
                     default="full",
                     help="ablation arm. full is the method as published; the others remove the "
-                         "groundability constraint, the scene, or the enumeration itself.")
+                         "groundability constraint, the scene, or the enumeration itself. "
+                         "enumfix is not an ablation: it ADDS the rules that stop the model "
+                         "enumerating over slots the instruction already closed.")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -294,6 +355,12 @@ def main():
             "cot-only": "no enumeration: reason step by step then answer one yes/no question. "
                         "num_interpretations is 2 or 1 to fit the shared scoring path and "
                         "counts nothing, so AUROC here equals balanced accuracy.",
+            "enumfix": "NOT an ablation. Adds rules that forbid enumerating over a slot the "
+                       "instruction already closed, forbid inventing a destination the "
+                       "instruction never asked for, require every reading to respect the "
+                       "instruction's own category words, forbid listing combinations of two "
+                       "open choices, and cap the LISTED readings at 6 while still reporting "
+                       "the true count. Targets the blow-ups diagnosed on 2026-11-20.",
         }[a.ablate]
     if a.scope == "instruction":
         out["NOT_COMPARABLE"] = (
