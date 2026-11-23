@@ -98,9 +98,9 @@ CLEAR = {
     "UEP13": dict(c="Rest the beef joint on the large wire rack for twenty minutes, then put the carving knife on the counter.",
                   cp=["Rest the beef joint on the large wire rack for twenty minutes.",
                       "Put the carving knife on the counter."], ci=0, cintent="twenty minutes"),
-    "UEP14": dict(c="Carve the beef joint thinly with the carving knife, then put the serving platter on the counter.",
-                  cp=["Carve the beef joint thinly with the carving knife.",
-                      "Put the serving platter on the counter."], ci=0, cintent="thinly"),
+    "UEP14": dict(c="Roast the beef joint in the hot oven, then put the carving knife on the counter.",
+                  cp=["Roast the beef joint in the hot oven.",
+                      "Put the carving knife on the counter."], ci=0, cintent="hot oven"),
     "UEP15": dict(c="Toast the jar of coriander seeds for three minutes in the small dry frying pan, then put the timer on the counter.",
                   cp=["Toast the jar of coriander seeds for three minutes in the small dry frying pan.",
                       "Put the timer on the counter."], ci=0, cintent="three minutes"),
@@ -261,6 +261,17 @@ OVERRIDE = {
     # cutting board in S14. The sequential item keeps its raw-meat-then-produce structure, which
     # is the whole point of it, and swaps the second object from the two avocados to the red
     # onion. Drops to J=0.60.
+    # UEP14 IS A SECOND CALIBRATION LEAK, surfaced only after the participle vocabulary grew.
+    # "Carve the beef joint thinly with the carving knife" against amb_C35 of
+    # calib330_36__replanned.json, "Carve the beef joint with the carving knife and lay the
+    # slices on the serving platter": once carve, carved and thinly are stripped as verb and
+    # manner words, both reduce to the same content set, J=0.86. Moved onto a different
+    # parametric opening in the same scene.
+    "UEP14": dict(
+        why="how hot the oven is set for the beef joint, the temperature is not stated",
+        a="Roast the beef joint in the oven, then put the carving knife on the counter.",
+        ap=["Roast the beef joint in the oven.",
+            "Put the carving knife on the counter."], ai=0, intent="hot|moderate|high"),
     "UEQ09": dict(
         why="washing the board between the raw mince and the red onion",
         a="Portion the five hundred grams of beef mince on the cutting board, then slice the red onion on it.",
