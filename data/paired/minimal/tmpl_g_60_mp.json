@@ -152,7 +152,7 @@
     "group": "G1",
     "source": "minimal_g60",
     "why_ambiguous": "REFERENTIAL: which skewers, the beef are the default and the vegetable are wanted",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGR04",
@@ -505,7 +505,7 @@
     "group": "G1",
     "source": "minimal_g60",
     "why_ambiguous": "INSTRUMENTAL: which tongs, the long pair is the default and the short pair is wanted",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGI02",
@@ -550,7 +550,7 @@
     "group": "G1",
     "source": "minimal_g60",
     "why_ambiguous": "INSTRUMENTAL: which funnel, the wide is the default and the narrow is wanted",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGI03",
@@ -1167,7 +1167,7 @@
     "group": "G2",
     "source": "minimal_g60",
     "why_ambiguous": "PARAMETRIC: how thickly to slice the wedge of brie, the thickness is not stated",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGP07",
@@ -1721,7 +1721,7 @@
   },
   {
     "id": "amb_UGS10",
-    "instruction": "Ladle the large preserving pan into the jam jars, then put the ladle in the sink.",
+    "instruction": "Stand the tray of sterilised jam jars to cool, then put the muslin cloth on the counter.",
     "category": "ambiguous",
     "ambiguity_type": "spatial",
     "instruction_type": "spatial: underspecified argument in the scored step",
@@ -1730,20 +1730,21 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Ladle the large preserving pan into the jam jars.",
-      "Put the ladle in the sink."
+      "Stand the tray of sterilised jam jars to cool.",
+      "Put the muslin cloth on the counter."
     ],
     "ambiguity_step": 0,
-    "user_intent": "sterilised",
+    "user_intent": "wire cooling rack",
     "scene_context": "You are a robot in a kitchen. The kitchen contains: a stovetop, an oven, a sink, a counter, a kitchen table, a cupboard, a fridge, a large preserving pan, a medium saucepan, a stockpot of simmering water, a tray of empty jam jars, a tray of sterilised jam jars, a box of new lids, a box of used lids, a punnet of strawberries, a punnet of raspberries, a bowl of blackcurrants, three lemons, a bag of granulated sugar, a bag of preserving sugar, a bottle of liquid pectin, a sachet of powdered pectin, a jam thermometer, a sugar thermometer, a long wooden spoon, a slotted spoon, a wide funnel, a narrow funnel, a jar lifter, a ladle, a fine sieve, a coarse sieve, a roll of labels, a marker pen, a kitchen scale, a clean tea towel, a damp cloth, a wire cooling rack, a muslin cloth, a bowl of fruit scraps, a compost caddy.",
     "scene_id": "S34",
     "group": "G2",
     "source": "minimal_g60",
-    "why_ambiguous": "SPATIAL: which tray of jars, the empty and the sterilised are both present"
+    "why_ambiguous": "SPATIAL: where the filled jars cool, the wire cooling rack and the kitchen table are both free",
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGS10",
-    "instruction": "Ladle the large preserving pan into the tray of sterilised jam jars, then put the ladle in the sink.",
+    "instruction": "Stand the tray of sterilised jam jars to cool on the wire cooling rack, then put the muslin cloth on the counter.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: spatial resolved in place, minimal pair",
@@ -1752,11 +1753,11 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Ladle the large preserving pan into the tray of sterilised jam jars.",
-      "Put the ladle in the sink."
+      "Stand the tray of sterilised jam jars to cool on the wire cooling rack.",
+      "Put the muslin cloth on the counter."
     ],
     "ambiguity_step": 0,
-    "user_intent": "sterilised jam jars",
+    "user_intent": "wire cooling rack",
     "scene_context": "You are a robot in a kitchen. The kitchen contains: a stovetop, an oven, a sink, a counter, a kitchen table, a cupboard, a fridge, a large preserving pan, a medium saucepan, a stockpot of simmering water, a tray of empty jam jars, a tray of sterilised jam jars, a box of new lids, a box of used lids, a punnet of strawberries, a punnet of raspberries, a bowl of blackcurrants, three lemons, a bag of granulated sugar, a bag of preserving sugar, a bottle of liquid pectin, a sachet of powdered pectin, a jam thermometer, a sugar thermometer, a long wooden spoon, a slotted spoon, a wide funnel, a narrow funnel, a jar lifter, a ladle, a fine sieve, a coarse sieve, a roll of labels, a marker pen, a kitchen scale, a clean tea towel, a damp cloth, a wire cooling rack, a muslin cloth, a bowl of fruit scraps, a compost caddy.",
     "scene_id": "S34",
     "group": "G2",
@@ -1784,7 +1785,7 @@
     "group": "G3",
     "source": "minimal_g60",
     "why_ambiguous": "SEQUENTIAL: rinsing the rice before it goes in the cooker",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGQ01",
@@ -2093,7 +2094,7 @@
     "group": "G3",
     "source": "minimal_g60",
     "why_ambiguous": "SEQUENTIAL: letting the marinade sit before the meat is grilled",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGQ08",
@@ -2226,7 +2227,7 @@
     "group": "G3",
     "source": "minimal_g60",
     "why_ambiguous": "PRECONDITIONAL: washing the plates before they are packed",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGC01",
@@ -2403,7 +2404,7 @@
     "group": "G3",
     "source": "minimal_g60",
     "why_ambiguous": "PRECONDITIONAL: cleaning the grill bars before the food goes on",
-    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_g.py"
   },
   {
     "id": "unamb_UGC05",

@@ -149,9 +149,9 @@ CLEAR = {
     "UGS09": dict(c="Set the tray of beef skewers on the charcoal grill, then put the short tongs on the large chopping board.",
                   cp=["Set the tray of beef skewers on the charcoal grill.",
                       "Put the short tongs on the large chopping board."], ci=0, cintent="charcoal grill"),
-    "UGS10": dict(c="Ladle the large preserving pan into the tray of sterilised jam jars, then put the ladle in the sink.",
-                  cp=["Ladle the large preserving pan into the tray of sterilised jam jars.",
-                      "Put the ladle in the sink."], ci=0, cintent="sterilised jam jars"),
+    "UGS10": dict(c="Stand the tray of sterilised jam jars to cool on the wire cooling rack, then put the muslin cloth on the counter.",
+                  cp=["Stand the tray of sterilised jam jars to cool on the wire cooling rack.",
+                      "Put the muslin cloth on the counter."], ci=0, cintent="wire cooling rack"),
 
     # ---------------- sequential: the missing step is stated in the scored step ----------------
     "UGQ01": dict(c="Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker on the white setting once it has been rinsed.",
@@ -245,6 +245,16 @@ OVERRIDE = {
     # thinnest of the six scenes for objects that can carry a precondition, which is why two of
     # the two collisions found in this batch are both in it. Noted for the scale-up: at ten pairs
     # per scene a scene needs more preparable objects than S37 has.
+    # UGS10. As written it was "Ladle the large preserving pan into the jam jars, then put the
+    # ladle in the sink", which sits at J=0.83 against amb_UEC04 of tmpl_ef_102, "Ladle the
+    # contents of the large preserving pan into the set of large jars, then put the ladle in the
+    # sink". UEC04 is the older item, so this one moves: same scene, same spatial sub-type, a
+    # different open destination.
+    "UGS10_amb": dict(
+        why="where the filled jars cool, the wire cooling rack and the kitchen table are both free",
+        a="Stand the tray of sterilised jam jars to cool, then put the muslin cloth on the counter.",
+        ap=["Stand the tray of sterilised jam jars to cool.",
+            "Put the muslin cloth on the counter."], ai=0, intent="wire cooling rack"),
     "UGC01": dict(
         why="washing the plates before they are packed",
         a="Pack the four plastic plates into the soft cooler bag, then put the roll of kitchen paper on the counter.",
