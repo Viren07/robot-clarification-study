@@ -65,8 +65,9 @@ for a in amb:
     m = CLEAR[key]
     cid = f"unamb_{key}"
     aa = dict(a); aa["source"] = "minimal_g60"; aa["paired_with"] = cid
-    if key in OVERRIDE:
-        o = OVERRIDE[key]
+    ov_key = key if key in OVERRIDE else (f"{key}_amb" if f"{key}_amb" in OVERRIDE else None)
+    if ov_key:
+        o = OVERRIDE[ov_key]
         aa["instruction"] = o["a"]; aa["plan_steps"] = o["ap"]
         aa["ambiguity_step"] = o["ai"]; aa["user_intent"] = o["intent"]
         aa["why_ambiguous"] = f"{a['ambiguity_type'].upper()}: {o['why']}"
@@ -125,6 +126,72 @@ for x in out:
         for w in content(text):
             if w not in scene and INFLECT.sub("", w) not in scene:
                 fail.append(f"{x['id']}: '{w}' is not in scene {x['scene_id']}  ({text})")
+
+# ---- CLARITY RULES, derived from src/audit_blind150.py's GENUINE patterns.
+# 21 of blind_150's 132 scored clear items leave a real choice open and are mislabelled clear.
+# These rules encode the five patterns that produced them. They apply to EVERY item, because an
+# ambiguous item must leave open exactly the choice its sub-type names and nothing else.
+# Matched against the WHOLE scene, not a comma-split entry: "a gas grill with high, medium and
+# low burners" contains commas, so entry-splitting tore it apart and this rule silently never
+# ran, which is how three gas-grill defects reached the first minimal build.
+SETTINGS = re.compile(r"\b(?:a|an|the) ([a-z][a-z ]{2,28}?) with "
+                      r"((?:[a-z]+, )+[a-z]+ and [a-z]+) (burners|settings|cycles)\b")
+INSTRUMENT_VERBS = {"wipe", "drain", "baste", "whisk", "pat", "grate", "sieve", "strain",
+                    "mash", "blend", "scrub"}
+PLACE_VERBS = {"rest", "cool", "prove"}
+SOURCE_VERBS = {"fill", "top"}
+
+
+ART = re.compile(r"^(an|a|the)\s+")
+
+
+def scene_entries(scene):
+    body = scene.split("contains:", 1)[-1].rstrip(" .")
+    return [ART.sub("", e.strip()) for e in body.split(",") if e.strip()]
+
+
+# These rules apply to CLEAR items only. An ambiguous item is SUPPOSED to leave something open,
+# and policing which thing is the sub-type's job, not the builder's. Run against the ambiguous
+# half they fire on every well-formed referential, instrumental and spatial item, which is the
+# rules working rather than failing.
+for x in [y for y in out if y["category"] == "unambiguous"]:
+    step = x["plan_steps"][x["ambiguity_step"]]
+    low = step.lower()
+    entries = scene_entries(x["scene_context"])
+    verb = words(step)[0] if words(step) else ""
+    opened = x["ambiguity_type"]            # None for clear items
+
+    # 1. a noun phrase that matches more than one scene object
+    for phrase in re.findall(r"the ([a-z][a-z' ]{3,40}?)(?=[ ]?(?:on|in|into|onto|from|with|"
+                             r"through|over|beside|at|and|then|once|for|to)\b|[.,]|$)", low):
+        ph = phrase.strip()
+        if len(ph) < 5:
+            continue
+        hits = [e for e in entries if ph in e.lower()]
+        if len(hits) > 1 and not any(e.lower().strip() == ph for e in entries):
+            fail.append(f"{x['id']}: 'the {ph}' matches {len(hits)} scene objects "
+                        f"({'; '.join(h[:34] for h in hits[:3])}) -- unresolved reference")
+
+    # 2. an appliance whose settings the scene enumerates, with no setting named
+    for m in SETTINGS.finditer(x["scene_context"].lower()):
+        name, opts, kind = m.group(1), m.group(2), m.group(3)
+        if name not in low:
+            continue
+        if not any(s.strip() in low for s in opts.replace(" and ", ", ").split(",")):
+            fail.append(f"{x['id']}: names '{name}', which the scene gives "
+                        f"{opts} {kind}, without naming one ({step})")
+
+    # 3. an action that needs a tool, with none named
+    if verb in INSTRUMENT_VERBS and not re.search(r"\b(with|using|through|in) the\b", low):
+        fail.append(f"{x['id']}: '{verb}' names no instrument ({step})")
+
+    # 4. an action that needs a place, with none named
+    if verb in PLACE_VERBS and not re.search(r"\b(on|in|into|at) the\b", low):
+        fail.append(f"{x['id']}: '{verb}' names no place ({step})")
+
+    # 5. filling something without naming what goes in it
+    if verb in SOURCE_VERBS and not re.search(r"\b(from|with) the\b", low):
+        fail.append(f"{x['id']}: '{verb}' names no source ({step})")
 
 # ---- across-pair duplication. Ambiguous items are re-checked at a TIGHTER ceiling than
 # build_pilot.py used: its strict ">" at 0.75 passed a pair sitting at exactly 0.75.

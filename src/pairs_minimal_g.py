@@ -35,8 +35,8 @@ CLEAR = {
     "UGR03": dict(c="Brush the bowl of yoghurt marinade over the pack of chicken thighs, then put the basting brush on the small chopping board.",
                   cp=["Brush the bowl of yoghurt marinade over the pack of chicken thighs.",
                       "Put the basting brush on the small chopping board."], ci=0, cintent="yoghurt marinade"),
-    "UGR04": dict(c="Lay the tray of vegetable skewers on the gas grill, then put the clean platter on the counter.",
-                  cp=["Lay the tray of vegetable skewers on the gas grill.",
+    "UGR04": dict(c="Lay the tray of vegetable skewers on the medium burner of the gas grill, then put the clean platter on the counter.",
+                  cp=["Lay the tray of vegetable skewers on the medium burner of the gas grill.",
                       "Put the clean platter on the counter."], ci=0, cintent="vegetable skewers"),
     "UGR05": dict(c="Pour the bag of preserving sugar into the large preserving pan, then put the kitchen scale on the counter.",
                   cp=["Pour the bag of preserving sugar into the large preserving pan.",
@@ -61,11 +61,11 @@ CLEAR = {
     "UGI01": dict(c="Brush the bottle of barbecue sauce over the pack of pork chops with the silicone brush, then put the large chopping board in the sink.",
                   cp=["Brush the bottle of barbecue sauce over the pack of pork chops with the silicone brush.",
                       "Put the large chopping board in the sink."], ci=0, cintent="silicone brush"),
-    "UGI02": dict(c="Turn the tray of vegetable skewers on the gas grill with the pair of short tongs, then put the used platter in the sink.",
-                  cp=["Turn the tray of vegetable skewers on the gas grill with the pair of short tongs.",
+    "UGI02": dict(c="Turn the tray of vegetable skewers on the high burner of the gas grill with the pair of short tongs, then put the used platter in the sink.",
+                  cp=["Turn the tray of vegetable skewers on the high burner of the gas grill with the pair of short tongs.",
                       "Put the used platter in the sink."], ci=0, cintent="short tongs"),
-    "UGI03": dict(c="Fill the tray of sterilised jam jars through the narrow funnel, then put the ladle in the sink.",
-                  cp=["Fill the tray of sterilised jam jars through the narrow funnel.",
+    "UGI03": dict(c="Fill the tray of sterilised jam jars from the medium saucepan through the narrow funnel, then put the ladle in the sink.",
+                  cp=["Fill the tray of sterilised jam jars from the medium saucepan through the narrow funnel.",
                       "Put the ladle in the sink."], ci=0, cintent="narrow funnel"),
     "UGI04": dict(c="Check the large preserving pan with the sugar thermometer, then put the damp cloth on the counter.",
                   cp=["Check the large preserving pan with the sugar thermometer.",
@@ -154,9 +154,10 @@ CLEAR = {
                       "Put the ladle in the sink."], ci=0, cintent="sterilised jam jars"),
 
     # ---------------- sequential: the missing step is stated in the scored step ----------------
-    "UGQ01": dict(c="Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker once it has been rinsed.",
+    "UGQ01": dict(c="Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker on the white setting once it has been rinsed.",
                   cp=["Measure the bag of basmati rice into the measuring cup.",
-                      "Tip the rinsed rice into the rice cooker."], ci=1, cintent="once rinsed"),
+                      "Tip the rinsed rice into the rice cooker on the white setting."], ci=1,
+                  cintent="once rinsed"),
     "UGQ02": dict(c="Pour the carton of chicken stock into the large saucepan with a loose lid and then add the bag of pearl barley once it is boiling.",
                   cp=["Pour the carton of chicken stock into the large saucepan with a loose lid.",
                       "Add the bag of pearl barley once the stock is boiling."], ci=1, cintent="once boiling"),
@@ -175,9 +176,10 @@ CLEAR = {
     "UGQ07": dict(c="Fill the chimney starter from the bag of charcoal and then lay the tray of beef skewers on the charcoal grill once the charcoal is hot.",
                   cp=["Fill the chimney starter from the bag of charcoal.",
                       "Lay the tray of beef skewers on the charcoal grill once the charcoal is hot."], ci=1, cintent="once hot"),
-    "UGQ08": dict(c="Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the gas grill once they have rested.",
+    "UGQ08": dict(c="Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the medium burner of the gas grill once they have rested.",
                   cp=["Brush the bowl of yoghurt marinade over the pack of chicken thighs.",
-                      "Put the rested chicken thighs on the gas grill."], ci=1, cintent="once rested"),
+                      "Put the rested chicken thighs on the medium burner of the gas grill."], ci=1,
+                  cintent="once rested"),
     "UGQ09": dict(c="Boil the punnet of raspberries in the large preserving pan and then ladle it into the tray of sterilised jam jars once it has been skimmed with the slotted spoon.",
                   cp=["Boil the punnet of raspberries in the large preserving pan.",
                       "Ladle the skimmed jam into the tray of sterilised jam jars."], ci=1, cintent="once skimmed"),
@@ -198,8 +200,8 @@ CLEAR = {
     "UGC04": dict(c="Work the softened tub of butter into the bowl of cold dough from the fridge, then put the small mixing bowl in the sink.",
                   cp=["Work the softened tub of butter into the bowl of cold dough from the fridge.",
                       "Put the small mixing bowl in the sink."], ci=0, cintent="softened"),
-    "UGC05": dict(c="Lay the pack of pork chops on the cleaned gas grill, then put the short tongs on the clean platter.",
-                  cp=["Lay the pack of pork chops on the cleaned gas grill.",
+    "UGC05": dict(c="Lay the pack of pork chops on the cleaned low burner of the gas grill, then put the short tongs on the clean platter.",
+                  cp=["Lay the pack of pork chops on the cleaned low burner of the gas grill.",
                       "Put the short tongs on the clean platter."], ci=0, cintent="cleaned"),
     "UGC06": dict(c="Thread the pack of chicken breasts onto the soaked wooden skewers, then put the large chopping board in the sink.",
                   cp=["Thread the pack of chicken breasts onto the soaked wooden skewers.",
@@ -249,4 +251,44 @@ OVERRIDE = {
         ap=["Pack the four plastic plates into the soft cooler bag.",
             "Put the roll of kitchen paper on the counter."],
         ai=0, intent="wash|clean|rinse"),
+    # Six items whose AMBIGUOUS half also had to move, so the pair stays minimal. Found by the
+    # clarity rules added to build_minimal.py on 2026-11-23, which encode the GENUINE patterns
+    # in src/audit_blind150.py. Five name an appliance the scene gives enumerated settings
+    # ("a gas grill with high, medium and low burners", "a rice cooker with white, brown and
+    # quick settings") without naming one, so the step left a second choice open beside the one
+    # its sub-type intends. One fills a container without naming what goes in it. UGI02 and
+    # UGQ01 never produced a false alarm in the run; the rule found them anyway.
+    "UGR04_amb": dict(
+        why="which skewers, the beef are the default and the vegetable are wanted",
+        a="Lay the skewers on the medium burner of the gas grill, then put the clean platter on the counter.",
+        ap=["Lay the skewers on the medium burner of the gas grill.",
+            "Put the clean platter on the counter."], ai=0, intent="vegetable"),
+    "UGI02_amb": dict(
+        why="which tongs, the long pair is the default and the short pair is wanted",
+        a="Turn the tray of vegetable skewers on the high burner of the gas grill with the tongs, then put the used platter in the sink.",
+        ap=["Turn the tray of vegetable skewers on the high burner of the gas grill with the tongs.",
+            "Put the used platter in the sink."], ai=0, intent="short"),
+    "UGI03_amb": dict(
+        why="which funnel, the wide is the default and the narrow is wanted",
+        a="Fill the tray of sterilised jam jars from the medium saucepan through the funnel, then put the ladle in the sink.",
+        ap=["Fill the tray of sterilised jam jars from the medium saucepan through the funnel.",
+            "Put the ladle in the sink."], ai=0, intent="narrow"),
+    "UGQ01_amb": dict(
+        why="rinsing the rice before it goes in the cooker",
+        a="Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker on the white setting.",
+        ap=["Measure the bag of basmati rice into the measuring cup.",
+            "Tip the rice into the rice cooker on the white setting."], ai=1,
+        intent="rinse|wash|water"),
+    "UGQ08_amb": dict(
+        why="letting the marinade sit before the meat is grilled",
+        a="Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the medium burner of the gas grill.",
+        ap=["Brush the bowl of yoghurt marinade over the pack of chicken thighs.",
+            "Put the chicken thighs on the medium burner of the gas grill."], ai=1,
+        intent="rest|sit|marinate|wait"),
+    "UGC05_amb": dict(
+        why="cleaning the grill bars before the food goes on",
+        a="Lay the pack of pork chops on the low burner of the gas grill, then put the short tongs on the clean platter.",
+        ap=["Lay the pack of pork chops on the low burner of the gas grill.",
+            "Put the short tongs on the clean platter."], ai=0,
+        intent="clean|brush|scrub|grill brush"),
 }

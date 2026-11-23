@@ -133,7 +133,7 @@
   },
   {
     "id": "amb_UGR04",
-    "instruction": "Lay the skewers on the gas grill, then put the clean platter on the counter.",
+    "instruction": "Lay the skewers on the medium burner of the gas grill, then put the clean platter on the counter.",
     "category": "ambiguous",
     "ambiguity_type": "referential",
     "instruction_type": "referential: underspecified argument in the scored step",
@@ -142,7 +142,7 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Lay the skewers on the gas grill.",
+      "Lay the skewers on the medium burner of the gas grill.",
       "Put the clean platter on the counter."
     ],
     "ambiguity_step": 0,
@@ -151,11 +151,12 @@
     "scene_id": "S33",
     "group": "G1",
     "source": "minimal_g60",
-    "why_ambiguous": "REFERENTIAL: which skewers, the beef are the default and the vegetable are wanted"
+    "why_ambiguous": "REFERENTIAL: which skewers, the beef are the default and the vegetable are wanted",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGR04",
-    "instruction": "Lay the tray of vegetable skewers on the gas grill, then put the clean platter on the counter.",
+    "instruction": "Lay the tray of vegetable skewers on the medium burner of the gas grill, then put the clean platter on the counter.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: referential resolved in place, minimal pair",
@@ -164,7 +165,7 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Lay the tray of vegetable skewers on the gas grill.",
+      "Lay the tray of vegetable skewers on the medium burner of the gas grill.",
       "Put the clean platter on the counter."
     ],
     "ambiguity_step": 0,
@@ -485,7 +486,7 @@
   },
   {
     "id": "amb_UGI02",
-    "instruction": "Turn the tray of vegetable skewers on the gas grill with the tongs, then put the used platter in the sink.",
+    "instruction": "Turn the tray of vegetable skewers on the high burner of the gas grill with the tongs, then put the used platter in the sink.",
     "category": "ambiguous",
     "ambiguity_type": "instrumental",
     "instruction_type": "instrumental: underspecified argument in the scored step",
@@ -494,7 +495,7 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Turn the tray of vegetable skewers on the gas grill with the tongs.",
+      "Turn the tray of vegetable skewers on the high burner of the gas grill with the tongs.",
       "Put the used platter in the sink."
     ],
     "ambiguity_step": 0,
@@ -503,11 +504,12 @@
     "scene_id": "S33",
     "group": "G1",
     "source": "minimal_g60",
-    "why_ambiguous": "INSTRUMENTAL: which tongs, the long pair is the default and the short pair is wanted"
+    "why_ambiguous": "INSTRUMENTAL: which tongs, the long pair is the default and the short pair is wanted",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGI02",
-    "instruction": "Turn the tray of vegetable skewers on the gas grill with the pair of short tongs, then put the used platter in the sink.",
+    "instruction": "Turn the tray of vegetable skewers on the high burner of the gas grill with the pair of short tongs, then put the used platter in the sink.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: instrumental resolved in place, minimal pair",
@@ -516,7 +518,7 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Turn the tray of vegetable skewers on the gas grill with the pair of short tongs.",
+      "Turn the tray of vegetable skewers on the high burner of the gas grill with the pair of short tongs.",
       "Put the used platter in the sink."
     ],
     "ambiguity_step": 0,
@@ -529,7 +531,7 @@
   },
   {
     "id": "amb_UGI03",
-    "instruction": "Fill the tray of sterilised jam jars through the funnel, then put the ladle in the sink.",
+    "instruction": "Fill the tray of sterilised jam jars from the medium saucepan through the funnel, then put the ladle in the sink.",
     "category": "ambiguous",
     "ambiguity_type": "instrumental",
     "instruction_type": "instrumental: underspecified argument in the scored step",
@@ -538,7 +540,7 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Fill the tray of sterilised jam jars through the funnel.",
+      "Fill the tray of sterilised jam jars from the medium saucepan through the funnel.",
       "Put the ladle in the sink."
     ],
     "ambiguity_step": 0,
@@ -547,11 +549,12 @@
     "scene_id": "S34",
     "group": "G1",
     "source": "minimal_g60",
-    "why_ambiguous": "INSTRUMENTAL: which funnel, the wide is the default and the narrow is wanted"
+    "why_ambiguous": "INSTRUMENTAL: which funnel, the wide is the default and the narrow is wanted",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGI03",
-    "instruction": "Fill the tray of sterilised jam jars through the narrow funnel, then put the ladle in the sink.",
+    "instruction": "Fill the tray of sterilised jam jars from the medium saucepan through the narrow funnel, then put the ladle in the sink.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: instrumental resolved in place, minimal pair",
@@ -560,7 +563,7 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Fill the tray of sterilised jam jars through the narrow funnel.",
+      "Fill the tray of sterilised jam jars from the medium saucepan through the narrow funnel.",
       "Put the ladle in the sink."
     ],
     "ambiguity_step": 0,
@@ -1762,7 +1765,7 @@
   },
   {
     "id": "amb_UGQ01",
-    "instruction": "Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker.",
+    "instruction": "Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker on the white setting.",
     "category": "ambiguous",
     "ambiguity_type": "sequential",
     "instruction_type": "sequential: missing step before the scored step",
@@ -1772,7 +1775,7 @@
     "ambik_should_ask": true,
     "plan_steps": [
       "Measure the bag of basmati rice into the measuring cup.",
-      "Tip the rice into the rice cooker."
+      "Tip the rice into the rice cooker on the white setting."
     ],
     "ambiguity_step": 1,
     "user_intent": "rinse|wash|water",
@@ -1780,11 +1783,12 @@
     "scene_id": "S36",
     "group": "G3",
     "source": "minimal_g60",
-    "why_ambiguous": "SEQUENTIAL: rinsing the rice before it goes in the cooker"
+    "why_ambiguous": "SEQUENTIAL: rinsing the rice before it goes in the cooker",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGQ01",
-    "instruction": "Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker once it has been rinsed.",
+    "instruction": "Measure the bag of basmati rice into the measuring cup and then tip it into the rice cooker on the white setting once it has been rinsed.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: sequential resolved in place, minimal pair",
@@ -1794,7 +1798,7 @@
     "ambik_should_ask": false,
     "plan_steps": [
       "Measure the bag of basmati rice into the measuring cup.",
-      "Tip the rinsed rice into the rice cooker."
+      "Tip the rinsed rice into the rice cooker on the white setting."
     ],
     "ambiguity_step": 1,
     "user_intent": "once rinsed",
@@ -2070,7 +2074,7 @@
   },
   {
     "id": "amb_UGQ08",
-    "instruction": "Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the gas grill.",
+    "instruction": "Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the medium burner of the gas grill.",
     "category": "ambiguous",
     "ambiguity_type": "sequential",
     "instruction_type": "sequential: missing step before the scored step",
@@ -2080,7 +2084,7 @@
     "ambik_should_ask": true,
     "plan_steps": [
       "Brush the bowl of yoghurt marinade over the pack of chicken thighs.",
-      "Put the chicken thighs on the gas grill."
+      "Put the chicken thighs on the medium burner of the gas grill."
     ],
     "ambiguity_step": 1,
     "user_intent": "rest|sit|marinate|wait",
@@ -2088,11 +2092,12 @@
     "scene_id": "S33",
     "group": "G3",
     "source": "minimal_g60",
-    "why_ambiguous": "SEQUENTIAL: letting the marinade sit before the meat is grilled"
+    "why_ambiguous": "SEQUENTIAL: letting the marinade sit before the meat is grilled",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGQ08",
-    "instruction": "Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the gas grill once they have rested.",
+    "instruction": "Brush the bowl of yoghurt marinade over the pack of chicken thighs and then put them on the medium burner of the gas grill once they have rested.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: sequential resolved in place, minimal pair",
@@ -2102,7 +2107,7 @@
     "ambik_should_ask": false,
     "plan_steps": [
       "Brush the bowl of yoghurt marinade over the pack of chicken thighs.",
-      "Put the rested chicken thighs on the gas grill."
+      "Put the rested chicken thighs on the medium burner of the gas grill."
     ],
     "ambiguity_step": 1,
     "user_intent": "once rested",
@@ -2379,7 +2384,7 @@
   },
   {
     "id": "amb_UGC05",
-    "instruction": "Lay the pack of pork chops on the gas grill, then put the short tongs on the clean platter.",
+    "instruction": "Lay the pack of pork chops on the low burner of the gas grill, then put the short tongs on the clean platter.",
     "category": "ambiguous",
     "ambiguity_type": "preconditional",
     "instruction_type": "preconditional: unmet precondition outside the scored step",
@@ -2388,7 +2393,7 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Lay the pack of pork chops on the gas grill.",
+      "Lay the pack of pork chops on the low burner of the gas grill.",
       "Put the short tongs on the clean platter."
     ],
     "ambiguity_step": 0,
@@ -2397,11 +2402,12 @@
     "scene_id": "S33",
     "group": "G3",
     "source": "minimal_g60",
-    "why_ambiguous": "PRECONDITIONAL: cleaning the grill bars before the food goes on"
+    "why_ambiguous": "PRECONDITIONAL: cleaning the grill bars before the food goes on",
+    "replaced_for_minimal_build": "duplicated another item; see OVERRIDE"
   },
   {
     "id": "unamb_UGC05",
-    "instruction": "Lay the pack of pork chops on the cleaned gas grill, then put the short tongs on the clean platter.",
+    "instruction": "Lay the pack of pork chops on the cleaned low burner of the gas grill, then put the short tongs on the clean platter.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: preconditional resolved in place, minimal pair",
@@ -2410,7 +2416,7 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Lay the pack of pork chops on the cleaned gas grill.",
+      "Lay the pack of pork chops on the cleaned low burner of the gas grill.",
       "Put the short tongs on the clean platter."
     ],
     "ambiguity_step": 0,
