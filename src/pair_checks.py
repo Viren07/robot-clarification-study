@@ -163,9 +163,8 @@ def ambiguous_refs(step, scene_context, min_len=5):
 
 
 def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=False):
-    """spans_calib: this set legitimately contains calibration items, as blind_150 does, so the
-    ID-overlap assertion is skipped. The near-duplicate comparison against calibration still
-    runs and still excludes an item from matching itself."""
+    """spans_calib is accepted and ignored, kept so the three builders need no edit. It was for
+    an assertion against calib330_36 that no longer exists; see the note further down."""
     fail = []
     byid = {x["id"]: x for x in items}
     amb_items = [x for x in items if x["category"] == "ambiguous"]
@@ -299,10 +298,10 @@ def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=Fals
                         fail.append(f"vs existing: {nid} / {p.name}:{r.get('id')} "
                                     f"J={s:.2f} ({'same' if same else 'cross'} sub-type)")
 
-    if not spans_calib:
-        cal = {r["id"] for r in json.loads(
-            (ROOT / "data/paired/final330/calib330_36.json").read_text(encoding="utf-8"))}
-        if cal & set(byid):
-            fail.append("overlaps calib330_36")
+    # The old assertion "no id appears in calib330_36" is gone with calib330_36 itself. It was
+    # vestigial and wrong twice over: it caught nothing, because a reworded duplicate gets a new
+    # id, and it fired on the repaired release, because blind_150 spans what used to be both
+    # splits. The release now carries its own calibration split, so separation is a property of
+    # how the split is drawn rather than something to assert against an outside file.
 
     return fail, worst
