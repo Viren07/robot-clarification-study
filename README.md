@@ -26,8 +26,13 @@ See `docs/harder_than_ambik.md` for the definition of "harder" and the decision 
 
 ## Datasets
 
+**The dataset is `data/paired/release/release_504.json`: 504 minimal pairs, 84 in each of six
+ambiguity sub-types, 47 scenes. See `docs/dataset_504.md`. Its calibration split is
+`calib_60.json` and its test split is `test_444.json`. Everything else below is lineage.**
+
 | Folder | What it is |
 |---|---|
+| `data/paired/release/` | The release. `release_504.json` plus `calib_60.json`, `test_444.json` and `dataset_504.xlsx`. `release_294.json`, `calib_tmp36.json` and `test_tmp258.json` are the go/no-go set and its throwaway split, kept because `src/report_release.py` reproduces from them. |
 | `data/ambik/` | AmbiK (not redistributed, gitignored). `src/build_ambik_data.py` builds the 100-pair sample; `src/build_ambik_calib.py` converts AmbiK's own calibration split. |
 | `data/own114/` | First dataset. Easier than AmbiK for the planner (0.905). |
 | `data/own100/own100_instructions.json` | Development set, 10 kitchen scenes x 10 items, 50 clear (U1 to U6) and 50 ambiguous (A1 to A5). |
@@ -110,8 +115,12 @@ rerun and never breaks a path.
 
 ```
 data/paired/<lineage>/        results/<dataset>/<method>/
-  final330/   current headline: final_330 (330 pairs) = calib330_36 + test330_294
-              plus dataset_final_330.xlsx, the human-readable datasheet
+  release/    THE DATASET: release_504 (504 pairs) = calib_60 + test_444
+              plus dataset_504.xlsx, the datasheet, regenerable from the JSON
+  minimal/    the four components release_504 is merged from
+  final330/   superseded: final_330 (330 pairs) = calib330_36 + test330_294. The calibration
+              split was retired for breaking exchangeability; its datasheet was built by hand
+              and cannot be regenerated, which is why src/build_datasheet.py exists.
   final252/   the 252-pair set (original_102 + blind_150)
   final102/   the 102-pair set and its calibration, used for the 8-run study
   templates/  tmpl_a..c, tmpl_all, and the two failed pilots (pilot_v2, pilot_v3)

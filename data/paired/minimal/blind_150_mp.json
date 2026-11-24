@@ -2296,11 +2296,12 @@
     "group": "G2",
     "why_ambiguous": "PARAMETRIC: how much heavy cream, a splash is the default and a large pour is wanted",
     "source": "minimal_blind150",
+    "repaired_for_minimal": "see REPAIR in pairs_minimal_blind.py",
     "instruction_rendered_from_plan": true
   },
   {
     "id": "unamb_P19",
-    "instruction": "Stir half the carton of heavy cream into the soup, then season it with salt.",
+    "instruction": "Stir half the carton of heavy cream into the soup in the large stockpot, then season it with salt.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "parametric resolved: slot filled, parallel trailing actions",
@@ -2309,7 +2310,7 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Stir half the carton of heavy cream into the soup.",
+      "Stir half the carton of heavy cream into the soup in the large stockpot.",
       "Season it with salt."
     ],
     "ambiguity_step": 0,
@@ -2320,6 +2321,7 @@
     "why_ambiguous": "PARAMETRIC: how much heavy cream, a splash is the default and a large pour is wanted",
     "source": "minimal_blind150",
     "why_clear": "PARAMETRIC RESOLVED: the instruction states the setting explicitly, so nothing is left to infer.",
+    "repaired_for_minimal": "see REPAIR in pairs_minimal_blind.py",
     "instruction_rendered_from_plan": true
   },
   {

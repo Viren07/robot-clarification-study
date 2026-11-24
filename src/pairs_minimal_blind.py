@@ -156,6 +156,12 @@ REPAIR = {
                    1: "Ladle the pot of cooked curry into the stack of plastic containers with blue lids using the washed large ladle."}),
     "P39": dict(a={1: "Rest the beef joint under the foil on the large wire rack."},
                 c={1: "Rest the beef joint under the foil on the large wire rack for 30 minutes."}),
+    # Found 2026-11-24, when the finished 504 was merged: the clear twin resolved the amount
+    # and ALSO dropped "in the large stockpot", so the pair differed in two things and its own
+    # similarity sat at J=0.50, under the 0.55 floor. The destination is written back in, which
+    # leaves the amount as the only difference, as a minimal pair requires.
+    "P19": dict(a={0: "Stir the heavy cream into the soup in the large stockpot."},
+                c={0: "Stir half the carton of heavy cream into the soup in the large stockpot."}),
 }
 
 # Dropped rather than rewritten. Each one duplicates an item that is already in the release or

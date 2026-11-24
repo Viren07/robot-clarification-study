@@ -40,6 +40,8 @@ VERBS = set("""put tip add brush lay pour stir scatter rinse pack cut turn fill 
     carry dice roast bring reheat crisp arrange stack sort swap return hold beat rest
     pull ladle stand spoon strain let weigh leave wash write place dust marinate preheat
     sift pound cream drizzle shred scoop whip sprinkle sear spin split line glaze
+    froth run steep
+    blanch brew seal pipe deseed steam press thaw sterilise soften scrape clear grease
     tamp drop switch squeeze sterilise make come start catch deal fan slide spread
     whisked grated pat bring simmer wiped rinsed drained cooled warmed heated dried
     strained smoothed broken moved taken emptied marinated toasted chopped sliced boiled
@@ -51,7 +53,8 @@ MANNER = set("""finely thinly thickly roughly coarsely two three four five six s
     high medium low white brown quick eco normal intensive well long lightly
     deeply rare thin thick gentle formal headroom fried golden twenty leaving
     thirty done fine coarse slices overnight spoonful splash heavily scoops quarters
-    tablespoon twelve smooth evenly halfway brim moderate""".split())
+    tablespoon tablespoons teaspoon teaspoons twelve smooth evenly halfway brim moderate
+    days week weeks forty eighty squirt little percent""".split())
 # "dark" and "light" are NOT manner words here: "a bag of dark roast beans" and "a bag of light
 # roast beans" are two different objects, and stripping those words collapsed amb_UEI04 and
 # amb_UEP03 into the same content set.
