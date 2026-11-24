@@ -68,6 +68,18 @@ ABSTRACT = set("""shot contents grounds surface setting heat portion amount
     marinade shreds smoothie juice filled scrambled dough batter mixture water pot
     pan tin jar lid fat""".split())
 INFLECT = re.compile(r"(ing|ed|es|s)$")
+
+
+def stems(w):
+    """Every plausible uninflected form, not one. A single regex with an ordered alternation
+    tried "es" before "s", so "cycles" stemmed to "cycl" and an item naming "the eco cycle" in
+    a scene listing "eco, normal and intensive cycles" was reported as out of scene."""
+    out = {w}
+    for suf in ("ing", "ed", "es", "s"):
+        if w.endswith(suf) and len(w) > len(suf) + 1:
+            base = w[:-len(suf)]
+            out |= {base, base + "e"}
+    return out
 ART = re.compile(r"^(an|a|the)\s+")
 SETTINGS = re.compile(r"\b(?:a|an|the) ([a-z][a-z ]{2,28}?) with "
                       r"((?:[a-z]+, )+[a-z]+ and [a-z]+) (burners|settings|cycles)\b")
@@ -98,8 +110,7 @@ def _known(w):
     second test every gerund and past form had to be listed by hand: "stirring" is "stir"."""
     if w in FUNCTION or w in VERBS or w in MANNER or w in ABSTRACT:
         return True
-    stem = INFLECT.sub("", w)
-    if stem != w and (stem in VERBS or stem in MANNER or stem in ABSTRACT):
+    if any(s in VERBS or s in MANNER or s in ABSTRACT for s in stems(w) if s != w):
         return True
     # doubled consonant before -ing or -ed: "stirring" -> "stir", "wrapped" -> "wrap"
     m = re.match(r"^(.*?)([bdfglmnprt])\2(ing|ed)$", w)
@@ -231,10 +242,11 @@ def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=Fals
 
     for x in items:
         scene = set(words(x["scene_context"]))
-        scene |= {INFLECT.sub("", w) for w in scene}
+        for w in list(scene):
+            scene |= stems(w)
         for text in [x["instruction"], *x["plan_steps"]]:
             for w in content(text):
-                if w not in scene and INFLECT.sub("", w) not in scene:
+                if not (stems(w) & scene):
                     fail.append(f"{x['id']}: '{w}' is not in scene {x['scene_id']}  ({text})")
 
     sub_of = {x["id"]: (x["ambiguity_type"] or
