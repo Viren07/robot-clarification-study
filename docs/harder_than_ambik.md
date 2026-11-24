@@ -307,3 +307,40 @@ dataset version, that version needs a calibration set with the same type mix.
   the claim rather than for it. Worth tightening before the paper.
 - Some AmbiK items look mislabelled or reference absent objects (0458, 0880, 0138, 0117, 0252,
   0193, 0357) and have not been hand-checked.
+
+## KnowNo's failure on our data is not an operating-point artifact
+
+Added 2026-11-24, from 43 cached KnowNo summaries, no new calls.
+
+The obvious objection to every KnowNo figure in this project is that the conformal threshold was
+badly placed. The threshold comes from the calibration draw, and across the project it has
+varied a lot: qhat from 0.7435 to 0.9459, which maps to keeping options above p=0.2565 at one
+end and above p=0.0541 at the other, nearly a fivefold spread in how permissive the prediction
+set is. A strict threshold keeps fewer options, so fewer sets have more than one member, so the
+method asks less often.
+
+It does ask less often. On `rel258`, at the strictest threshold in the project, KnowNo asked on
+13.6% of ambiguous items and 17.1% of clear ones. On `own100`, at the most permissive, it asked
+on 86% and 62%. What does not change is the balanced accuracy, because both halves move
+together.
+
+| | runs | keep p > | balanced accuracy | mean | Pearson r with threshold |
+|---|---|---|---|---|---|
+| Our minimal-pair lineage | 27 | 0.054 to 0.257 | 0.3725 to 0.5147 | 0.4361 | -0.148 |
+| AmbiK | 13 | 0.032 to 0.162 | 0.5000 to 0.6000 | 0.5469 | |
+
+`own100` is excluded from the first row. It is the development set, it is easier than everything
+built after it, and it sits at 0.61 to 0.62 across three thresholds. Including it moves r to
+-0.518 purely because the easiest dataset also drew the most permissive thresholds.
+
+So on 27 runs spanning a fivefold range of operating points, KnowNo's balanced accuracy on our
+data stays below 0.52 and averages 0.4361, against 0.5469 on AmbiK. The separation is a property
+of the items, not of where the threshold landed.
+
+One caveat on the no-match rate. KnowNo's calibration treats an item whose true option is not
+among the generated candidates as maximally nonconforming, and that rate is high everywhere:
+20/72 on `calib_tmp36`, which is the LOWEST in the project, against 22/100 on AmbiK's own
+calibration split and 29/72 on `calib330_36__replanned`. A quarter to two fifths of calibration
+items therefore sit at the ceiling in every run, ours and AmbiK's alike. This is a property of
+KnowNo's generation step rather than of either dataset, but it should be stated, because it is
+what puts qhat as high as it is.

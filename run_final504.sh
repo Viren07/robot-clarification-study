@@ -19,6 +19,13 @@
 #
 # Run one stage with:  STAGE=1 bash run_final504.sh
 #
+# THE THRESHOLD IS NOT THE EXPLANATION, and the band below already accounts for it. calib_60
+# will not reproduce calib_tmp36's qhat of 0.7435, which was the strictest in the project and
+# made KnowNo ask on only 13.6% of ambiguous items. Across 27 cached KnowNo runs on this
+# lineage, spanning keep-thresholds from 0.054 to 0.257, balanced accuracy stayed in 0.3725 to
+# 0.5147 with no relationship to the threshold (r = -0.148). See docs/harder_than_ambik.md.
+# So expect KnowNo's ask RATES to move from rel258's and its balanced accuracy not to.
+#
 # PREDICTIONS, recorded before the run, from the 258-pair go/no-go:
 #     KnowNo   0.44 to 0.54      the conformal method at or near chance on minimal pairs
 #     OURS     0.68 to 0.79      and the gap between them is the claim
