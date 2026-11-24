@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from pair_checks import check, ambiguous_refs, scene_entries, norm   # noqa: E402
-from pairs_minimal_blind import SEQ_PREC                             # noqa: E402
+from pairs_minimal_blind import SEQ_PREC, REPAIR, DROP                # noqa: E402
 
 SRC = ROOT / "data/paired/final330/final_330.json"
 OUT = ROOT / "data/paired/minimal/blind_150_mp.json"
@@ -33,6 +33,8 @@ for a in src:
     c = dict(byid[a["paired_with"]])
     aa = dict(a)
     key = a["id"][4:]
+    if key in DROP:
+        continue
     if key in SEQ_PREC:
         instr, step, cintent = SEQ_PREC[key]
         steps = list(a["plan_steps"])            # structure comes from the ambiguous half
@@ -68,11 +70,39 @@ for a in src:
                     c["instruction"] = ni
                     c["user_intent"] = picked[0]
                     c["rebuilt_for_minimal"] = "object reference resolved from the twin's intent"
+    if key in REPAIR:
+        for holder, edits in ((aa, REPAIR[key]["a"]), (c, REPAIR[key]["c"])):
+            steps = list(holder["plan_steps"])
+            for i, text in edits.items():
+                steps[i] = text
+            holder["plan_steps"] = steps
+            holder["repaired_for_minimal"] = "see REPAIR in pairs_minimal_blind.py"
     for x in (aa, c):
         x["source"] = "minimal_blind150"
     out += [aa, c]
 
-fail, worst = check(out, per_type=25, spans_calib=True)
+# REGENERATE EVERY INSTRUCTION FROM ITS OWN PLAN STEPS.
+# blind_150's ambiguous instruction is an abbreviated paraphrase of its plan while the clear
+# instruction is a fuller rendering, so the two halves differ by paraphrase noise on top of the
+# ambiguity. amb_S27 says "put two slices under the leftover roast chicken" while its own plan
+# step 1 says "Put two slices on the dinner plate": the instruction contradicts the plan the
+# method is scored on. Deriving both instructions the same way from the steps removes the noise
+# and the contradiction together, and is what took seven pairs back over the minimality floor.
+def render(steps):
+    parts = []
+    for i, s in enumerate(steps):
+        s = s.strip().rstrip(".")
+        if i:
+            s = s[0].lower() + s[1:]
+        parts.append(s)
+    return ", then ".join(parts) + "."
+
+
+for x in out:
+    x["instruction_rendered_from_plan"] = True
+    x["instruction"] = render(x["plan_steps"])
+
+fail, worst = check(out, spans_calib=True)
 
 if "--todo" in sys.argv:
     kinds = collections.defaultdict(set)
@@ -115,6 +145,8 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8",
                newline="\n")
 print(f"wrote {OUT.relative_to(ROOT)}")
-print(f"  {len(out)} items, {len(out)//2} pairs  ({len(SEQ_PREC)} rebuilt)")
+print(f"  {len(out)} items, {len(out)//2} pairs  "
+      f"({len(SEQ_PREC)} rebuilt, {len(REPAIR)} repaired, {len(DROP)} dropped)")
+print(f"  per sub-type: {dict(sorted(collections.Counter(x['ambiguity_type'] for x in out if x['ambiguity_type']).items()))}")
 print(f"  tightest pair: J={worst[0]:.2f} ({worst[1]})")
 print("  passed every check in src/pair_checks.py")

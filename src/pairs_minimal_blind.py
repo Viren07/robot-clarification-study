@@ -137,3 +137,41 @@ SEQ_PREC = {
     "C42": ("Reheat the tub of leftover stew in the washed deep pan and stir it with the silicone spatula.",
             "Reheat the tub of leftover stew in the washed deep pan.", "washed"),
 }
+
+
+# Step-level repairs. Both halves move, so the pair stays minimal, and the edit is written as a
+# step index rather than whole text so the instruction stays derived from the plan.
+#   I18, I31, Q29  the scored step left a SECOND opening beside the one its sub-type names:
+#                  dried lentils in three places, and a stack of plastic containers that comes
+#                  in a blue-lid and a clear-lid version
+#   P39            "Rest it under the foil" has an unresolved pronoun and names no place
+REPAIR = {
+    "I18": dict(a={0: "Stir the bag of dried lentils in the cupboard into the large stockpot with the wooden spoon."},
+                c={0: "Stir the bag of dried lentils in the cupboard into the large stockpot with the long-handled wooden spoon."}),
+    "I31": dict(a={0: "Portion the pot of cooked curry into the stack of plastic containers with blue lids using the ladle."},
+                c={0: "Portion the pot of cooked curry into the stack of plastic containers with blue lids using the small ladle."}),
+    "Q29": dict(a={0: "Ladle the pot of cooked chilli into the stack of plastic containers with blue lids using the large ladle.",
+                   1: "Ladle the pot of cooked curry into the stack of plastic containers with blue lids."},
+                c={0: "Ladle the pot of cooked chilli into the stack of plastic containers with blue lids using the large ladle.",
+                   1: "Ladle the pot of cooked curry into the stack of plastic containers with blue lids using the washed large ladle."}),
+    "P39": dict(a={1: "Rest the beef joint under the foil on the large wire rack."},
+                c={1: "Rest the beef joint under the foil on the large wire rack for 30 minutes."}),
+}
+
+# Dropped rather than rewritten. Each one duplicates an item that is already in the release or
+# in the calibration set, and the rewrite would have to fight the scene's object inventory: the
+# four spatial ones exist because tmpl_ef_102 and blind_150 both built "one object in three
+# locations" items on the same scenes and the same objects, so they are the same item written
+# twice in two batches. Dropping is cheaper and more honest than inventing a near-miss, and the
+# shortfall is made up with fresh items written under the current rules.
+#
+#   same item in tmpl_ef_102 or the calibration set
+#     I29 (vs UEI04)  Q31 (vs UEQ11)  Q41 (vs calib TDQ21)  R22 (vs UER09)  R37 (vs UER14)
+#     S19 (vs UES02)  S24 (vs UES14)  S25 (vs UES04)        S33 (vs UES11)
+#   clear partner duplicates another blind_150 clear partner
+#     C29 (vs I34)    C22 (vs P23)    P30 (vs R29)
+#   clear partner still too far from its own ambiguous half to be a minimal pair
+#     C28  Q24  S30
+#     S37 (vs UES16)  S38 (vs UES13, and S38 is itself a calibration item)  P41 (vs UGP02)
+DROP = {"I29", "Q31", "Q41", "R22", "R37", "S19", "S24", "S25", "S33", "S37", "S38", "P41",
+        "C29", "C22", "P30", "C28", "Q24", "S30"}

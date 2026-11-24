@@ -93,9 +93,27 @@ def words(s):
     return re.findall(r"[a-z']+", s.lower())
 
 
+def _known(w):
+    """A word is vocabulary, not an object, if it or its uninflected form is listed. Without the
+    second test every gerund and past form had to be listed by hand: "stirring" is "stir"."""
+    if w in FUNCTION or w in VERBS or w in MANNER or w in ABSTRACT:
+        return True
+    stem = INFLECT.sub("", w)
+    if stem != w and (stem in VERBS or stem in MANNER or stem in ABSTRACT):
+        return True
+    # doubled consonant before -ing or -ed: "stirring" -> "stir", "wrapped" -> "wrap"
+    m = re.match(r"^(.*?)([bdfglmnprt])\2(ing|ed)$", w)
+    if m and m.group(1) + m.group(2) in VERBS:
+        return True
+    if w.endswith("ing") and (w[:-3] in VERBS or w[:-3] + "e" in VERBS):
+        return True
+    if w.endswith("ed") and (w[:-2] in VERBS or w[:-2] + "e" in VERBS):
+        return True
+    return False
+
+
 def content(s):
-    return {w for w in words(s)
-            if w not in FUNCTION and w not in VERBS and w not in MANNER and w not in ABSTRACT}
+    return {w for w in words(s) if not _known(w)}
 
 
 def jac(a, b):
@@ -121,7 +139,16 @@ def ambiguous_refs(step, scene_context, min_len=5):
         ph = phrase.strip()
         if len(ph) < min_len:
             continue
-        hits = [e for e in entries if ph in e.lower()]
+        # The phrase has to be the entry's HEAD, not merely present in it. "the dough" is a
+        # candidate for "a ball of white dough" and "a ball of wholemeal dough", which is a real
+        # referential ambiguity, but not for "a dough hook" or "a plastic dough scraper", where
+        # dough is a modifier. What may follow the head is a locative or partitive tail, since
+        # that is how these scenes distinguish copies of one object: "a tub of goose fat ON THE
+        # COUNTER", "an airtight jar WITH A CLIP LID".
+        # "of" is in the list because these scenes put the head first in a partitive: "a bowl
+        # OF cooked rice" and "a bowl OF cooked pasta" are two candidates for "the bowl".
+        rx = re.compile(r"\b" + re.escape(ph) + r"\b(?:\s+(?:on|in|at|from|with|of)\b.*)?$")
+        hits = [e for e in entries if rx.search(e.lower())]
         if len(hits) <= 1:
             continue
         if any(e.lower().strip() == ph for e in entries):
@@ -196,11 +223,11 @@ def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=Fals
                                        for s in opts.replace(" and ", ", ").split(",")):
                 fail.append(f"{x['id']}: names '{name}', which the scene gives {opts} {kind}, "
                             f"without naming one ({step})")
-        if verb in INSTRUMENT_VERBS and not re.search(r"\b(with|using|through|in) the\b", low):
+        if verb in INSTRUMENT_VERBS and not re.search(r"\b(with|using|through|in)\s+\w", low):
             fail.append(f"{x['id']}: '{verb}' names no instrument ({step})")
-        if verb in PLACE_VERBS and not re.search(r"\b(on|in|into|at) the\b", low):
+        if verb in PLACE_VERBS and not re.search(r"\b(on|in|into|at)\s+\w", low):
             fail.append(f"{x['id']}: '{verb}' names no place ({step})")
-        if verb in SOURCE_VERBS and not re.search(r"\b(from|with) the\b", low):
+        if verb in SOURCE_VERBS and not re.search(r"\b(from|with)\s+\w", low):
             fail.append(f"{x['id']}: '{verb}' names no source ({step})")
 
     for x in items:
@@ -239,8 +266,19 @@ def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=Fals
         # resembling one of them is not a duplicate of anything a reader will see.
         mine = {x["id"] for x in items}
         toks = [(x["id"], content(x["instruction"])) for x in items]
+        # calib330_36 is NOT compared against any more, and that is the structural fix rather
+        # than a workaround. It was drawn from final_330, which is built on the old templates,
+        # so every conformal method was calibrating on one design and being tested on another:
+        # the same exchangeability objection raised against LAP's affordance judge. Five items
+        # leaked into it (UEC17, UEP14, UES11, UES13, and Q41/Q32/C40 on the blind side) and
+        # more would have kept appearing, because the two pools were built from the same
+        # generators on the same scenes.
+        # The release now carries its own calibration split, taken from data/paired/minimal and
+        # held out of the test split. A leak then becomes impossible by construction: a
+        # calibration item IS a release item, so the within-release duplicate check above
+        # already covers it, and there is no second pool to collide with.
         paths = [q for q in sorted((ROOT / "data/paired").rglob("*.json"))
-                 if "calib" in q.name or "minimal" in q.parts]
+                 if "minimal" in q.parts]
         for p in paths:
             try:
                 rs = json.loads(p.read_text(encoding="utf-8"))

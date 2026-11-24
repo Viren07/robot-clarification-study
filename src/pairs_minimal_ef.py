@@ -29,6 +29,17 @@ CLEAR = {
                   cp=["Ladle the pot of cooked curry into the stack of large glass containers.",
                       "Put the digital scale on the counter."], ci=0, cintent="pot of cooked curry"),
 
+    # Two the substitution cannot reach. UER14: "gravy" is the head of "a carton of fresh
+    # gravy" but a modifier in "a jar of gravy granules", so only one entry matches the head
+    # rule and nothing looks ambiguous to the matcher, though it is. UEI12: the distinguishing
+    # words are "without handles", which is a negation the matcher has no way to resolve.
+    "UER14": dict(c="Heat the carton of fresh gravy in the small roasting tin, then put the gravy boat on the counter.",
+                  cp=["Heat the carton of fresh gravy in the small roasting tin.",
+                      "Put the gravy boat on the counter."], ci=0, cintent="carton of fresh gravy"),
+    "UEI12": dict(c="Carry the six water tumblers on the tray without handles, then put the box of matches on the sideboard.",
+                  cp=["Carry the six water tumblers on the tray without handles.",
+                      "Put the box of matches on the sideboard."], ci=0, cintent="tray without handles"),
+
     # ---------------- instrumental ----------------
     "UEI01": dict(c="Stir the bag of dried lentils in the cupboard into the large stockpot with the long-handled wooden spoon, then put the timer on the counter.",
                   cp=["Stir the bag of dried lentils in the cupboard into the large stockpot with the long-handled wooden spoon.",

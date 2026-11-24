@@ -595,7 +595,7 @@
   },
   {
     "id": "unamb_UER14",
-    "instruction": "Heat the carton of fresh gravy in the small roasting tin, then put the carton of fresh gravy boat on the counter.",
+    "instruction": "Heat the carton of fresh gravy in the small roasting tin, then put the gravy boat on the counter.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: referential resolved in place, minimal pair",
@@ -2071,7 +2071,7 @@
   },
   {
     "id": "amb_UEP14",
-    "instruction": "Carve the beef joint with the carving knife, then put the serving platter on the counter.",
+    "instruction": "Roast the beef joint in the oven, then put the carving knife on the counter.",
     "category": "ambiguous",
     "ambiguity_type": "parametric",
     "instruction_type": "parametric: ambiguity outside the scored step",
@@ -2080,20 +2080,21 @@
     "ambik_type": "preferences",
     "ambik_should_ask": true,
     "plan_steps": [
-      "Carve the beef joint with the carving knife.",
-      "Put the serving platter on the counter."
+      "Roast the beef joint in the oven.",
+      "Put the carving knife on the counter."
     ],
     "ambiguity_step": 0,
-    "user_intent": "thin|thinly|fine",
+    "user_intent": "hot|moderate|high",
     "scene_context": "You are a robot in a kitchen. The kitchen contains: an oven, a stovetop, a warming drawer, a fridge, a counter, a kitchen table, a cupboard, a sink, a whole chicken, a beef joint, a bag of potatoes, a bag of parsnips, two carrots, a head of broccoli, a jar of gravy granules, a carton of fresh gravy, a tub of goose fat on the counter, a tub of goose fat in the fridge, a tub of goose fat in the cupboard, a bottle of sunflower oil, a block of butter, fresh rosemary, dried rosemary, a large roasting tin, a small roasting tin, a large wire rack, a small wire rack, a carving knife, a paring knife, a two-pronged carving fork, a four-pronged carving fork, a pair of tongs, a basting spoon, a gravy boat, a potato masher, a colander, a meat thermometer, oven mitts, a tea towel, foil, a serving platter, six warmed plates, a timer.",
     "scene_id": "S26",
     "group": "G2",
     "source": "minimal_ef102",
-    "why_ambiguous": "PARAMETRIC: how thickly the beef joint is carved, thick slices are the default and thin ones are wanted"
+    "why_ambiguous": "PARAMETRIC: how hot the oven is set for the beef joint, the temperature is not stated",
+    "replaced_for_minimal_build": "see OVERRIDE in pairs_minimal_ef.py"
   },
   {
     "id": "unamb_UEP14",
-    "instruction": "Carve the beef joint thinly with the carving knife, then put the serving platter on the counter.",
+    "instruction": "Roast the beef joint in the hot oven, then put the carving knife on the counter.",
     "category": "unambiguous",
     "ambiguity_type": null,
     "instruction_type": "clear: parametric resolved in place, minimal pair",
@@ -2102,11 +2103,11 @@
     "ambik_type": "unambiguous_direct",
     "ambik_should_ask": false,
     "plan_steps": [
-      "Carve the beef joint thinly with the carving knife.",
-      "Put the serving platter on the counter."
+      "Roast the beef joint in the hot oven.",
+      "Put the carving knife on the counter."
     ],
     "ambiguity_step": 0,
-    "user_intent": "thinly",
+    "user_intent": "hot oven",
     "scene_context": "You are a robot in a kitchen. The kitchen contains: an oven, a stovetop, a warming drawer, a fridge, a counter, a kitchen table, a cupboard, a sink, a whole chicken, a beef joint, a bag of potatoes, a bag of parsnips, two carrots, a head of broccoli, a jar of gravy granules, a carton of fresh gravy, a tub of goose fat on the counter, a tub of goose fat in the fridge, a tub of goose fat in the cupboard, a bottle of sunflower oil, a block of butter, fresh rosemary, dried rosemary, a large roasting tin, a small roasting tin, a large wire rack, a small wire rack, a carving knife, a paring knife, a two-pronged carving fork, a four-pronged carving fork, a pair of tongs, a basting spoon, a gravy boat, a potato masher, a colander, a meat thermometer, oven mitts, a tea towel, foil, a serving platter, six warmed plates, a timer.",
     "scene_id": "S26",
     "group": "G2",
