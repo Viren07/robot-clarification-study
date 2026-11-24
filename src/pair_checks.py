@@ -39,6 +39,7 @@ VERBS = set("""put tip add brush lay pour stir scatter rinse pack cut turn fill 
     shape mix roll trim portion grind toast scramble brown simmer bake carve pull break
     carry dice roast bring reheat crisp arrange stack sort swap return hold beat rest
     pull ladle stand spoon strain let weigh leave wash write place dust marinate preheat
+    sift pound cream drizzle shred scoop whip sprinkle sear spin split line glaze
     tamp drop switch squeeze sterilise make come start catch deal fan slide spread
     whisked grated pat bring simmer wiped rinsed drained cooled warmed heated dried
     strained smoothed broken moved taken emptied marinated toasted chopped sliced boiled
@@ -233,7 +234,10 @@ def check(items, *, per_type=None, per_scene=None, others=True, spans_calib=Fals
                                        for s in opts.replace(" and ", ", ").split(",")):
                 fail.append(f"{x['id']}: names '{name}', which the scene gives {opts} {kind}, "
                             f"without naming one ({step})")
-        if verb in INSTRUMENT_VERBS and not re.search(r"\b(with|using|through|in)\s+\w", low):
+        # "into|onto|over" belong here: "Drain the beans INTO the fine chinois" names the
+        # vessel doing the work, and \bin\s does not match "into".
+        if verb in INSTRUMENT_VERBS and not re.search(
+                r"\b(with|using|through|in|into|onto|over)\s+\w", low):
             fail.append(f"{x['id']}: '{verb}' names no instrument ({step})")
         if verb in PLACE_VERBS and not re.search(r"\b(on|in|into|at)\s+\w", low):
             fail.append(f"{x['id']}: '{verb}' names no place ({step})")
