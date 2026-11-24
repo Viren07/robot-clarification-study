@@ -332,7 +332,8 @@ def main():
         if env_model != a.model:
             print(f"  note: OPENAI_MODEL in .env is {env_model!r}, running with --model "
                   f"{a.model!r} (the backbone the published baselines used)")
-    tag = f"{a.name}__intervention__{a.model}__scope-{a.scope}"
+    tag = (f"{a.name}__intervention__{a.model}__scope-{a.scope}"
+           + ("__DRYRUN" if a.dry_run else ""))
     if a.ablate != "full":
         tag += f"__abl-{a.ablate}"
     if a.strip_step_numbers:

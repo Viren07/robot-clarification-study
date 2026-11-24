@@ -12,12 +12,15 @@
 # nothing. A full pass is roughly 30,000 calls and LofreeCP is about 25,000 of them, which is
 # why it goes last.
 #
-#   stage 1   No Help + Binary + KnowNo r1 + LAP r1 + ours r1      the main result, one draw
-#   stage 2   KnowNo, LAP and ours, repeats r2 and r3               the noise-corrected means
-#   stage 3   LofreeCP r1                                           the expensive one
-#   stage 4   per-sub-type breakdown across every method            the paper's real finding
+#   stage 1   No Help + Binary + KnowNo r1 + LAP r1 + ours r1      ~5,500 calls
+#   stage 2   KnowNo, LAP and ours, repeats r2 and r3               ~9,000 calls
+#   stage 3   LofreeCP r1                                           ~20,000 calls, 20 samples
+#                                                                   per item at temperature 1
+#   stage 4   per-sub-type breakdown across every method            free, reads the cache
 #
 # Run one stage with:  STAGE=1 bash run_final504.sh
+# One run per method, no repeats:  STAGE=once bash run_final504.sh   (stages 1, 3 and 4)
+# Check every command line without paying:  DRY=1 STAGE=once bash run_final504.sh
 #
 # THE THRESHOLD IS NOT THE EXPLANATION, and the band below already accounts for it. calib_60
 # will not reproduce calib_tmp36's qhat of 0.7435, which was the strictest in the project and
@@ -35,6 +38,9 @@
 # 0.43 to 0.55, with no sub-type structure at all. A flat profile for OUR method would
 # contradict the paper's central finding, and a sloped profile for KnowNo would weaken it.
 set -e
+DRY="${DRY:-}"
+R=""
+if [ -n "$DRY" ]; then R="--dry-run"; echo "DRY RUN: no API calls, argument check only"; fi
 D=data/paired/release/test_444.json
 C=data/paired/release/calib_60.json
 CK=results/calib_60__knowno_v3__gpt-4o-mini__truth-judge__calib.jsonl
@@ -46,21 +52,28 @@ python src/build_final.py
 
 if [ ! -f "$D" ]; then echo "missing $D"; exit 1; fi
 
-if [ "$STAGE" = "all" ] || [ "$STAGE" = "1" ]; then
+if [ "$STAGE" = "all" ] || [ "$STAGE" = "1" ] || [ "$STAGE" = "once" ]; then
   echo "########## stage 1a  No Help + Binary, no calibration needed ##########"
-  python src/run_binary_nohelp.py --data "$D" --tag final504 --plan-steps
+  python src/run_binary_nohelp.py --data "$D" --tag final504 --plan-steps $R
 
   echo "########## stage 1b  KnowNo r1, judge-labelled ##########"
-  python src/run_knowno_v3.py --name final504 --truth judge --calib "$C" --data "$D"
+  python src/run_knowno_v3.py --name final504 --truth judge --calib "$C" --data "$D" $R
 
   echo "########## stage 1c  LAP r1, reuses KnowNo's generation ##########"
-  python src/run_lap.py --name final504 --variant super \
-    --calib-data "$C" --test-data "$D" \
-    --calib-knowno "$CK" \
-    --test-knowno results/final504__knowno_v3__gpt-4o-mini__truth-judge__test.jsonl
+  # LAP reads KnowNo's real calibration and test passes, which a dry run does not write: it
+  # writes __dry-run__...__DRYRUN__ instead. So a dry run cannot check LAP's own arguments,
+  # and skipping is the honest behaviour rather than crashing the whole script under set -e.
+  if [ -n "$DRY" ] && [ ! -f "$CK" ]; then
+    echo "(dry run: LAP skipped, it needs KnowNo's real calibration pass at $CK)"
+  else
+    python src/run_lap.py --name final504 --variant super \
+      --calib-data "$C" --test-data "$D" \
+      --calib-knowno "$CK" \
+      --test-knowno results/final504__knowno_v3__gpt-4o-mini__truth-judge__test.jsonl $R
+  fi
 
   echo "########## stage 1d  our method r1 ##########"
-  python src/run_intervention.py --name final504 --scope step --data "$D"
+  python src/run_intervention.py --name final504 --scope step --data "$D" $R
 fi
 
 if [ "$STAGE" = "all" ] || [ "$STAGE" = "2" ]; then
@@ -79,14 +92,15 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "2" ]; then
   python src/report_repeats.py --prefix final504 --data "$D"
 fi
 
-if [ "$STAGE" = "all" ] || [ "$STAGE" = "3" ]; then
+if [ "$STAGE" = "all" ] || [ "$STAGE" = "3" ] || [ "$STAGE" = "once" ]; then
   echo "########## stage 3  LofreeCP r1, the expensive one ##########"
-  python src/run_lofreecp.py --name final504 --truth judge --calib "$C" --data "$D"
+  python src/run_lofreecp.py --name final504 --truth judge --calib "$C" --data "$D" $R
 fi
 
-if [ "$STAGE" = "all" ] || [ "$STAGE" = "4" ]; then
+if [ "$STAGE" = "all" ] || [ "$STAGE" = "4" ] || [ "$STAGE" = "once" ]; then
   echo "########## stage 4  per-sub-type breakdown, free, reads the cache ##########"
-  python src/report_final.py
+  if [ -n "$DRY" ]; then echo "(skipped in a dry run: there is nothing cached to report)";
+  else python src/report_final.py; fi
 fi
 
 echo

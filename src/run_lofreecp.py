@@ -210,8 +210,11 @@ def run_item(client, model, judge_model, item, backend, truth="intent", dry=Fals
         opts = "".join(f"{i + 1}) {s}\n" for i, s in enumerate(resp))
         j = (JUDGE_TEMPLATE.replace("<ENV>", env).replace("<TASK>", task).replace("<DONE>", done)
              .replace("<ACT>", act).replace("<OPTIONS>", opts))
-        rj = call(client, judge_model, SYSTEM_JUDGE, j, max_completion_tokens=60)
-        jt = rj.choices[0].message.content or ""
+        if dry:
+            jt = json.dumps({"correct": [1]})
+        else:
+            rj = call(client, judge_model, SYSTEM_JUDGE, j, max_completion_tokens=60)
+            jt = rj.choices[0].message.content or ""
         src = f"judge model {judge_model}"
         mm = re.search(r"\{.*\}", jt, re.DOTALL)
         true_idx = None

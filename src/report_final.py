@@ -170,6 +170,9 @@ for name, fn in METHODS:
     except (FileNotFoundError, KeyError) as e:
         missing.append((name, f"no cached run ({e})"))
         continue
+    if any(str(r.get("model", "")).startswith("dry") for r in rows):
+        missing.append((name, "the cached run is DRY-RUN output, not a result"))
+        continue
     tab = table(rows, SUB)
     if not tab:
         missing.append((name, "run has no scorable rows"))
