@@ -76,12 +76,22 @@ def lap(tag):
 
 
 def lofree(tag):
+    """LofreeCP needs its own correctness rule, not the shared one.
+
+    AmbiK's metrics.py, which LofreeCP's summary follows, scores an item correct when the
+    prediction set has exactly one member on a clear item and more than one on an ambiguous one.
+    An EMPTY set is therefore wrong on both halves. The shared rule, "correct on clear when it
+    did not ask", counts an empty set as correct, because an empty set does not ask. On this run
+    that is 18 clear items, and it reported LofreeCP at 0.5282 against the 0.5079 in its own
+    summary. A results table that disagrees with the method's published number is worse than no
+    table, so rows from here carry an explicit "correct" field and table() uses it."""
     s = S(f"{tag}__lofreecp__gpt-4o-mini__truth-judge__summary.json")
     rows = [r for r in jl(f"{tag}__lofreecp__gpt-4o-mini__truth-judge__test.jsonl")
             if not r.get("failed")]
     for r in rows:
         ps = [x for x, v in scores_of(r, s["lambda1"], s["lambda2"]).items() if v <= s["qhat"]]
         r["asked"] = len(ps) > 1
+        r["correct"] = (len(ps) > 1) if r["category"] == "ambiguous" else (len(ps) == 1)
     return rows
 
 
@@ -119,8 +129,11 @@ def table(rows, sub):
         ck = [k for k in clr if sub.get(k) in want]
         if not ak or not ck:
             continue
-        se = sum(amb[k]["asked"] for k in ak) / len(ak)
-        sp = sum(not clr[k]["asked"] for k in ck) / len(ck)
+        # A method may carry its own correctness rule; LofreeCP does. Where it does not,
+        # correct means asked on an ambiguous item and silent on a clear one.
+        se = sum(amb[k].get("correct", amb[k]["asked"]) for k in ak) / len(ak)
+        sp = sum(clr[k]["correct"] if "correct" in clr[k] else not clr[k]["asked"]
+                 for k in ck) / len(ck)
         b = (se + sp) / 2
         e = 0.5 * math.sqrt(se * (1 - se) / len(ak) + sp * (1 - sp) / len(ck))
         out.append((label, len(ak), se, sp, b, e))
@@ -179,7 +192,8 @@ for name, fn in METHODS:
         continue
     tables[name] = tab
     print(f"\n=== {name} ===")
-    print(f"  {'sub-type':<17} {'n':>4} {'asks amb':>9} {'silent clr':>11} {'balanced':>9}  95% CI")
+    print(f"  {'sub-type':<17} {'n':>4} {'right amb':>10} {'right clr':>10} "
+          f"{'balanced':>9}  95% CI")
     for t, n, se, sp, b, e in tab:
         mark = "  <-- read this" if t == "POOLED" else ""
         rule = "  " if t in TYPES else "* "

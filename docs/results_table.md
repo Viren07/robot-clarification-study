@@ -1,15 +1,128 @@
-# Results: our dataset vs AmbiK, all five methods
+# Results
 
-Generated 2026-11-16 from the result files on disk. Every number here is reproduced by
-`python src/tier_slice.py`, which re-derives each method's ask decision from its cached
-test jsonl using that method's own rule and published qhat. The `overall` line of each
-block matches the published summary exactly, which is the check that the re-derivation is
-faithful.
+**The current results are in the section "release_504, one run per method" at the top. Everything
+below Table 1 is the 294-pair set and is superseded: its calibration split, `calib330_36`, was
+retired for breaking exchangeability, and it is kept for the lineage and for the AmbiK
+comparison, which is unchanged.**
 
-Backbone `gpt-4o-mini` on both sides. Ground truth from the `gpt-4o` judge on both sides.
-Scored unit is one plan step. Balanced accuracy = (specificity on the clear half +
-sensitivity on the ambiguous half) / 2, so 0.5000 is the score of a system that never asks
-and also of one that always asks.
+## release_504, one run per method
+
+Run 2026-11-24. `test_444.json`, 444 pairs / 888 items, 47 scenes, 74 pairs in each of six
+sub-types, calibrated on `calib_60.json` (60 pairs / 120 items drawn from the same pool).
+Backbone `gpt-4o-mini`, truth from the `gpt-4o` judge, scored unit one plan step. One run per
+method, so no standard deviations yet. Reproduce with `python src/report_final.py`.
+
+| Method | Balanced accuracy | 95% CI | asks on ambiguous | silent on clear |
+|---|---|---|---|---|
+| No Help | 0.5000 | fixed | 0.000 | 1.000 |
+| Binary | 0.5124 | [0.5020, 0.5228] | 0.038 | 0.986 |
+| KnowNo | 0.4989 | [0.4696, 0.5282] | 0.273 | 0.725 |
+| LAP (super) | 0.4797 | [0.4473, 0.5122] | 0.399 | 0.561 |
+| LofreeCP | 0.5079 | [0.4759, 0.5398] | 0.390 | 0.626 |
+| **OURS** | **0.7140** | [0.6859, 0.7420] | 0.565 | 0.863 |
+
+Every baseline sits within about 0.03 of 0.5000, which is the score of a system that never asks
+and also of one that always asks. Our method clears all five: +0.2016 over Binary, +0.2151 over
+KnowNo, +0.2342 over LAP, +0.2061 over LofreeCP, +0.2140 over No Help, every interval clearing
+zero.
+
+### By sub-type
+
+| Sub-type | Binary | KnowNo | LAP | LofreeCP | OURS |
+|---|---|---|---|---|---|
+| referential | 0.5541 | 0.4797 | 0.3919 | 0.6351 | **0.8986** |
+| instrumental | 0.5135 | 0.4189 | 0.3919 | 0.5676 | **0.8378** |
+| spatial | 0.4797 | 0.5743 | 0.5676 | 0.4324 | **0.8986** |
+| parametric | 0.5068 | 0.4797 | 0.4662 | 0.4932 | 0.5676 |
+| sequential | 0.5135 | 0.5405 | 0.5878 | 0.4595 | 0.5000 |
+| preconditional | 0.5068 | 0.5000 | 0.4730 | 0.4595 | 0.5811 |
+| spread, max minus min | 0.0743 | 0.1554 | 0.1959 | 0.2027 | 0.3986 |
+
+### The finding, and whether it belongs to the items or to our method
+
+Grouping the six into the three sub-types a substitution resolves (referential, instrumental,
+spatial) and the three that need a stated manner, an intermediate step or a marked precondition
+(parametric, sequential, preconditional):
+
+| Method | substitution | underspecified | gap | 95% | |
+|---|---|---|---|---|---|
+| Binary | 0.5158 | 0.5090 | +0.0068 | 0.0207 | includes 0 |
+| KnowNo | 0.4910 | 0.5068 | -0.0158 | 0.0586 | includes 0 |
+| LAP | 0.4505 | 0.5090 | -0.0586 | 0.0647 | includes 0 |
+| LofreeCP | 0.5450 | 0.4707 | +0.0743 | 0.0635 | clears 0 |
+| **OURS** | **0.8784** | **0.5495** | **+0.3288** | 0.0461 | clears 0 |
+
+LofreeCP is scored here on AmbiK's own correctness rule, which its summary follows: a prediction
+set of exactly one member is correct on a clear item, more than one is correct on an ambiguous
+one, and an EMPTY set is wrong on both. There were 37 empty sets. Scoring it with the shared
+"correct on clear when it did not ask" rule counts those as correct and inflates it to 0.5282,
+which is what this table said in its first version and which contradicts LofreeCP's own
+published 0.5079. `src/report_final.py` now carries the per-method rule.
+
+Two readings of this are worth separating. The axis is not purely an artifact of our method,
+because LofreeCP independently shows the same sign and its interval clears zero, if barely. But
+the effect is 4.4 times larger for our method, and no other baseline shows it at all. So the
+honest claim is that enumeration resolves reference-like ambiguity and does close to nothing for
+underspecification, and that one sampling-based baseline shows a weak trace of the same
+structure.
+
+### Where the conformal methods invert
+
+AUROC of each method's own uncertainty score, ambiguous against clear, per sub-type:
+
+| Sub-type | KnowNo | LofreeCP | LAP |
+|---|---|---|---|
+| referential | 0.5465 | 0.6273 | 0.4941 |
+| instrumental | 0.4870 | 0.6431 | 0.4414 |
+| parametric | 0.5022 | 0.5801 | 0.4869 |
+| spatial | 0.5412 | 0.5288 | 0.4617 |
+| **sequential** | **0.3463** | **0.3632** | 0.4756 |
+| preconditional | 0.4913 | 0.5377 | 0.5236 |
+| all ambiguous | 0.4858 | 0.5467 | 0.4805 |
+
+Both sampling-based conformal methods are well below chance on sequential, and only on
+sequential. Below chance means the uncertainty score is ANTI-correlated with the ambiguity: the
+model is more confident on the ambiguous item than on its clear twin. KnowNo showed the same
+inversion on the 258-pair go/no-go (0.3591), so this replicates on a different split.
+
+A mechanism that fits: a sequential gap leaves a well-formed, complete-looking action ("cook the
+quinoa in the medium saucepan"), while the clear twin marks the intermediate state with an
+unusual modifier ("in the rinsed medium saucepan"), which raises the model's entropy. If that is
+right, the inversion is a property of how the resolution has to be written rather than of the
+method, and it should appear for any method whose score is response entropy. It has not been
+tested.
+
+### The threshold prediction held
+
+Recorded in `run_final504.sh` before the run: `calib_60` would not reproduce `calib_tmp36`'s
+unusually strict threshold, KnowNo's ask rates would move and its balanced accuracy would not.
+
+| | calib_tmp36 (rel258) | calib_60 (final504) |
+|---|---|---|
+| qhat | 0.7435 | 0.8223 |
+| keep options with p above | 0.2565 | 0.1777 |
+| ask rate on ambiguous | 0.136 | 0.273 |
+| balanced accuracy | 0.4826 | 0.4989 |
+
+The ask rate doubled. The balanced accuracy moved 0.016. See the threshold section of
+`docs/harder_than_ambik.md`.
+
+### Open, on these numbers
+
+- One run per method. The repeats (`STAGE=2`) are what make these reportable with a spread.
+- LofreeCP was run twice and the two draws disagree on their fitted hyperparameters: lambda1
+  0.1 / lambda2 0.8 giving 0.5079, and lambda1 0.05 / lambda2 0.7 giving 0.5225. It refits both
+  by grid search on calibration and samples at temperature 1.0, so calibration differs between
+  runs and the fitted values are not stable. Both draws are near chance and neither changes any
+  conclusion, but LofreeCP's figure has to be a mean over runs and the spread reported.
+- 36 of 120 calibration items had no option matching the truth, so they sit at maximum
+  nonconformity. That is in line with every other split in the project, AmbiK's own included,
+  and it is what puts qhat where it is.
+- LofreeCP produced 37 empty prediction sets (18 clear, 19 ambiguous), which AmbiK's own metric
+  scores as wrong on both halves. That depresses its figure slightly and is not an error.
+- Our method's sequential score is 0.5000, exactly the no-ask baseline, on 74 pairs.
+
+## Superseded: the 294-pair set
 
 ## Table 1. Main comparison
 
