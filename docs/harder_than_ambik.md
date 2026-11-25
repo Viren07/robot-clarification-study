@@ -296,6 +296,74 @@ calibration set is 12% A6, so its KnowNo, LAP and LofreeCP numbers rest on a cut
 different mixture. Report batch 2 as exploratory only. If A6 becomes the backbone of the next
 dataset version, that version needs a calibration set with the same type mix.
 
+## release_504 against AmbiK, 2026-11-24
+
+Both sides: `gpt-4o-mini` backbone, `gpt-4o` judge, one plan step scored, each dataset with its
+own plan steps. AmbiK is 100 pairs / 200 items with means over the runs shown. Ours is the
+444-pair test split, one run per method.
+
+| Method | AmbiK | runs | sd | release_504 | 95% CI | gap |
+|---|---|---|---|---|---|---|
+| No Help | 0.5000 | fixed | | 0.5000 | fixed | +0.0000 |
+| Binary | 0.5300 | 1 | | 0.5068 | [0.4962, 0.5174] | -0.0232 |
+| KnowNo | 0.5388 | 4 | 0.0256 | 0.4989 | [0.4697, 0.5281] | -0.0399 |
+| LAP (super) | 0.5212 | 4 | 0.0048 | 0.4797 | [0.4474, 0.5120] | -0.0415 |
+| LofreeCP | 0.5025 | 4 | 0.0119 | 0.5079 | [0.4760, 0.5398] | +0.0054 |
+| **OURS** | 0.6250 | 3 | 0.0180 | **0.7140** | [0.6860, 0.7420] | **+0.0890** |
+
+Mean over the four baselines: -0.0248, range -0.0415 to +0.0054. Negative means our dataset is
+harder for that baseline.
+
+### How much of that survives an error bar depends on a choice, so here are both
+
+| Method | gap | fixed-artifact | random-items |
+|---|---|---|---|
+| Binary | -0.0232 | ±0.0106 clears | ±0.0701 includes 0 |
+| KnowNo | -0.0399 | ±0.0292 clears | ±0.0793 includes 0 |
+| LAP | -0.0415 | ±0.0323 clears | ±0.0766 includes 0 |
+| LofreeCP | +0.0054 | ±0.0319 includes 0 | ±0.0772 includes 0 |
+
+The fixed-artifact model treats AmbiK's 200 items as the published artifact they are, so only
+our side's sampling noise enters the interval. The random-items model treats both datasets as
+samples from populations of similar items, so AmbiK's 100 pairs contribute an interval of their
+own, and at that size it is wide enough to swallow every gap.
+
+For a claim about two specific named datasets the fixed-artifact model is the defensible one, and
+under it three of four baselines drop significantly. For a claim about kitchen-instruction
+datasets in general, nothing here is established, and saying otherwise would be overreach. The
+paper should state the pooled hardness claim in the first form and say so explicitly.
+
+### The pooled gap is the wrong headline
+
+A baseline near 0.50 on both datasets cannot show much of a gap, because 0.50 is the floor for
+this metric: a system that never asks scores it, and so does one that always asks. The quantity
+with room to move is the margin our method holds over the best baseline on each dataset, measured
+on the same items both times.
+
+| | best baseline | ours | margin |
+|---|---|---|---|
+| AmbiK | 0.5388 (KnowNo) | 0.6250 | +0.0862 ± 0.1032 |
+| release_504 | 0.5079 (LofreeCP) | 0.7140 | +0.2061 ± 0.0425 |
+
+Difference of margins +0.1199 ± 0.1116, which clears zero, a factor of 2.39. The AmbiK margin's
+interval is wide because it rests on three runs of 100 pairs, and it includes zero on its own:
+on AmbiK alone our method is not separated from KnowNo. On release_504 it is separated from every
+baseline by at least +0.2061 ± 0.0425.
+
+### What AmbiK cannot show at all
+
+AmbiK labels its items common_sense, preferences and safety. Those cut across the axis this
+dataset is built on, so no AmbiK result can say which KIND of ambiguity a method fails. On
+release_504, our method scores 0.8784 on the three sub-types a substitution resolves against
+0.5495 on the three needing a stated manner, an intermediate step or a marked precondition, a gap
+of +0.3288 ± 0.0461, and its sub-type spread is 0.3986 against 0.07 to 0.20 for every baseline.
+That is the result the dataset was built to produce, and it is not a hardness claim at all.
+
+One honest consequence: if the paper leads with "harder than AmbiK", the strongest number is a
+0.04 drop that needs the fixed-artifact model to clear zero. If it leads with "locates where
+methods fail", the strongest number is +0.3288 ± 0.0461 on an axis AmbiK has no labels for. The
+second is the better claim and the dataset was designed for it.
+
 ## Still open
 
 - Our datasets were written after seeing where these methods fail, and AmbiK was not. The final

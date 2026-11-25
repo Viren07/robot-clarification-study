@@ -116,6 +116,31 @@ METHODS = [("Binary", binary), ("KnowNo", knowno), ("LAP (super)", lap),
            ("LofreeCP", lofree), ("OURS", ours)]
 
 
+DUPES = {}
+
+
+def dedupe(name, rows):
+    """Keep one row per id, deterministically the first, and record what was dropped.
+
+    src/run_binary_nohelp.py appends and resumes by id, which is correct for a resumed run but
+    not for two runs started concurrently: both read an empty file and both wrote all 888 rows.
+    final504's binary file holds 1773 rows, 885 ids twice. table() keyed rows into a dict, so
+    the LAST copy silently won and the figure depended on write order: 0.5068 on the first
+    copies, 0.5124 on the last, against 0.509 in the summary. Taking the first is reproducible,
+    and the count is printed so a mixed file is never invisible again."""
+    seen, out, dup = set(), [], 0
+    for r in rows:
+        i = r.get("id")
+        if i in seen:
+            dup += 1
+            continue
+        seen.add(i)
+        out.append(r)
+    if dup:
+        DUPES[name] = (dup, len(out))
+    return out
+
+
 def table(rows, sub):
     """Balanced accuracy per sub-type, per group and pooled, with its standard error."""
     amb = {r["id"].split("_", 1)[1]: r for r in rows if r["category"] == "ambiguous"}
@@ -179,7 +204,7 @@ print(f"\n{DATA.relative_to(ROOT)}: {len(ds)} items, {len(ds)//2} pairs, "
 tables, missing = {}, []
 for name, fn in METHODS:
     try:
-        rows = fn(TAG)
+        rows = dedupe(name, fn(TAG))
     except (FileNotFoundError, KeyError) as e:
         missing.append((name, f"no cached run ({e})"))
         continue
@@ -234,6 +259,12 @@ if "OURS" in tables:
     for name in [m[0] for m in METHODS if m[0] in tables]:
         vals = [x[4] for x in tables[name] if x[0] in TYPES]
         print(f"    {name:<12} {max(vals)-min(vals):.4f}")
+
+if DUPES:
+    print("\nDUPLICATE ROWS, first copy of each id used:")
+    for name, (dup, kept) in DUPES.items():
+        print(f"  {name:<12} dropped {dup} duplicate rows, kept {kept}. Two concurrent runs "
+              f"appended to one file; see dedupe() in this script.")
 
 if missing:
     print("\nNOT YET RUN")
