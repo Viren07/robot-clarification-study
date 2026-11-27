@@ -306,22 +306,33 @@ own plan steps. AmbiK is 100 pairs / 200 items with means over the runs shown. O
 |---|---|---|---|---|---|---|
 | No Help | 0.5000 | fixed | | 0.5000 | fixed | +0.0000 |
 | Binary | 0.5300 | 1 | | 0.5068 | [0.4962, 0.5174] | -0.0232 |
-| KnowNo | 0.5388 | 4 | 0.0256 | 0.4989 | [0.4697, 0.5281] | -0.0399 |
-| LAP (super) | 0.5212 | 4 | 0.0048 | 0.4797 | [0.4474, 0.5120] | -0.0415 |
-| LofreeCP | 0.5025 | 4 | 0.0119 | 0.5079 | [0.4760, 0.5398] | +0.0054 |
-| **OURS** | 0.6250 | 3 | 0.0180 | **0.7140** | [0.6860, 0.7420] | **+0.0890** |
+| KnowNo | 0.5388 | 4 | 0.0278 | 0.4989 | [0.4697, 0.5281] | -0.0399 |
+| LAP (super) | 0.5200 | 4 | 0.0091 | 0.4797 | [0.4474, 0.5120] | -0.0403 |
+| LofreeCP | 0.5188 | 4 | 0.0309 | 0.5079 | [0.4760, 0.5398] | -0.0109 |
+| **OURS** | 0.6233 | 3 | 0.0161 | **0.7140** | [0.6860, 0.7420] | **+0.0907** |
 
-Mean over the four baselines: -0.0248, range -0.0415 to +0.0054. Negative means our dataset is
-harder for that baseline.
+Mean over the four baselines: -0.0286, and all four are negative. Our dataset is harder for
+every baseline, not three of four.
+
+CORRECTED 2026-11-27. The AmbiK column previously read LAP 0.5212 and LofreeCP 0.5025, taken
+from the summary files on disk, and showed LofreeCP going UP on our dataset. Those summaries
+mixed two conformal thresholds. rescore_all.sh re-adopted every conformal result after the
+qhat_from fix on 2026-11-18, but it only rescored the r1 runs: r2, r3 and r4 still carry the old
+threshold (KnowNo qhat 0.883458 against the corrected 0.876096, LofreeCP -0.010504 against
+-0.063652), so any mean over r1..r4 averaged across two formulas. The repeats share one
+calibration pass, cached by the calibration file's stem rather than by --name, so the corrected
+qhat applies to all of them and the repeats can be re-derived from their cached test files at no
+cost: `python src/rescore_ambik_repeats.py`. KnowNo is unchanged, as the rescore note predicted.
+LofreeCP moves from 0.5000 to 0.5188, which is what turns its gap from +0.0054 to -0.0109.
 
 ### How much of that survives an error bar depends on a choice, so here are both
 
 | Method | gap | fixed-artifact | random-items |
 |---|---|---|---|
 | Binary | -0.0232 | ±0.0106 clears | ±0.0701 includes 0 |
-| KnowNo | -0.0399 | ±0.0292 clears | ±0.0793 includes 0 |
-| LAP | -0.0415 | ±0.0323 clears | ±0.0766 includes 0 |
-| LofreeCP | +0.0054 | ±0.0319 includes 0 | ±0.0772 includes 0 |
+| KnowNo | -0.0399 | ±0.0292 clears | ±0.0800 includes 0 |
+| LAP | -0.0403 | ±0.0323 clears | ±0.0770 includes 0 |
+| LofreeCP | -0.0109 | ±0.0319 includes 0 | ±0.0821 includes 0 |
 
 The fixed-artifact model treats AmbiK's 200 items as the published artifact they are, so only
 our side's sampling noise enters the interval. The random-items model treats both datasets as
@@ -342,10 +353,10 @@ on the same items both times.
 
 | | best baseline | ours | margin |
 |---|---|---|---|
-| AmbiK | 0.5388 (KnowNo) | 0.6250 | +0.0862 ± 0.1032 |
+| AmbiK | 0.5388 (KnowNo) | 0.6233 | +0.0845 ± 0.1016 |
 | release_504 | 0.5079 (LofreeCP) | 0.7140 | +0.2061 ± 0.0425 |
 
-Difference of margins +0.1199 ± 0.1116, which clears zero, a factor of 2.39. The AmbiK margin's
+Difference of margins +0.1216 ± 0.1101, which clears zero, a factor of 2.44. The AmbiK margin's
 interval is wide because it rests on three runs of 100 pairs, and it includes zero on its own:
 on AmbiK alone our method is not separated from KnowNo. On release_504 it is separated from every
 baseline by at least +0.2061 ± 0.0425.

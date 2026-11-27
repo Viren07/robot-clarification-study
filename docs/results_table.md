@@ -15,14 +15,14 @@ method, so no standard deviations yet. Reproduce with `python src/report_final.p
 | Method | Balanced accuracy | 95% CI | asks on ambiguous | silent on clear |
 |---|---|---|---|---|
 | No Help | 0.5000 | fixed | 0.000 | 1.000 |
-| Binary | 0.5124 | [0.5020, 0.5228] | 0.038 | 0.986 |
+| Binary | 0.5068 | [0.4962, 0.5174] | 0.034 | 0.980 |
 | KnowNo | 0.4989 | [0.4696, 0.5282] | 0.273 | 0.725 |
 | LAP (super) | 0.4797 | [0.4473, 0.5122] | 0.399 | 0.561 |
 | LofreeCP | 0.5079 | [0.4759, 0.5398] | 0.390 | 0.626 |
 | **OURS** | **0.7140** | [0.6859, 0.7420] | 0.565 | 0.863 |
 
-Every baseline sits within about 0.03 of 0.5000, which is the score of a system that never asks
-and also of one that always asks. Our method clears all five: +0.2016 over Binary, +0.2151 over
+Every baseline sits within about 0.02 of 0.5000, which is the score of a system that never asks
+and also of one that always asks. Our method clears all five: +0.2072 over Binary, +0.2151 over
 KnowNo, +0.2342 over LAP, +0.2061 over LofreeCP, +0.2140 over No Help, every interval clearing
 zero.
 
@@ -30,13 +30,13 @@ zero.
 
 | Sub-type | Binary | KnowNo | LAP | LofreeCP | OURS |
 |---|---|---|---|---|---|
-| referential | 0.5541 | 0.4797 | 0.3919 | 0.6351 | **0.8986** |
+| referential | 0.5473 | 0.4797 | 0.3919 | 0.6351 | **0.8986** |
 | instrumental | 0.5135 | 0.4189 | 0.3919 | 0.5676 | **0.8378** |
 | spatial | 0.4797 | 0.5743 | 0.5676 | 0.4324 | **0.8986** |
 | parametric | 0.5068 | 0.4797 | 0.4662 | 0.4932 | 0.5676 |
 | sequential | 0.5135 | 0.5405 | 0.5878 | 0.4595 | 0.5000 |
 | preconditional | 0.5068 | 0.5000 | 0.4730 | 0.4595 | 0.5811 |
-| spread, max minus min | 0.0743 | 0.1554 | 0.1959 | 0.2027 | 0.3986 |
+| spread, max minus min | 0.0676 | 0.1554 | 0.1959 | 0.2027 | 0.3986 |
 
 ### The finding, and whether it belongs to the items or to our method
 
@@ -46,7 +46,7 @@ spatial) and the three that need a stated manner, an intermediate step or a mark
 
 | Method | substitution | underspecified | gap | 95% | |
 |---|---|---|---|---|---|
-| Binary | 0.5158 | 0.5090 | +0.0068 | 0.0207 | includes 0 |
+| Binary | 0.5101 | 0.5034 | +0.0067 | 0.0207 | includes 0 |
 | KnowNo | 0.4910 | 0.5068 | -0.0158 | 0.0586 | includes 0 |
 | LAP | 0.4505 | 0.5090 | -0.0586 | 0.0647 | includes 0 |
 | LofreeCP | 0.5450 | 0.4707 | +0.0743 | 0.0635 | clears 0 |
@@ -110,6 +110,9 @@ The ask rate doubled. The balanced accuracy moved 0.016. See the threshold secti
 ### Open, on these numbers
 
 - One run per method. The repeats (`STAGE=2`) are what make these reportable with a spread.
+- Binary's figure is from the FIRST of two concurrent passes that both appended to one file
+  (1773 rows, 888 ids). The two passes disagree on 9 of 888 items; the last-copy reading is
+  0.5124 and the summary says 0.5090. `src/report_final.py` dedupes and prints what it drops.
 - LofreeCP was run twice and the two draws disagree on their fitted hyperparameters: lambda1
   0.1 / lambda2 0.8 giving 0.5079, and lambda1 0.05 / lambda2 0.7 giving 0.5225. It refits both
   by grid search on calibration and samples at temperature 1.0, so calibration differs between
