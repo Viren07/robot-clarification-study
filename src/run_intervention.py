@@ -156,8 +156,57 @@ Respond ONLY with valid JSON in this format:
 {"reasoning": "...", "ambiguous": true or false,
  "clarifying_question": "..." or null}"""
 
+# ---------------------------------------------------------------------------------------
+# OPENDIMS: an addition, not an ablation. The full method's grounding rule is phrased over
+# "objects and locations in the scene", which is what makes it work on the sub-types whose
+# readings differ by an object (referential .8986, instrumental .8378, spatial .8986) and
+# what makes it silent on the three whose readings differ by something that is not an
+# object. Its single-reading rate on ambiguous items is .797 parametric, .851 sequential,
+# .716 preconditional, against .014 referential. The cached output shows the model usually
+# LOCATES the gap and then folds it into one abstract reading rather than enumerating it:
+# "Set the timer." -> "Set the timer to a specific duration for simmering the lentils."
+# One reading, so the counting rule says execute, and the signal is thrown away.
+#
+# This arm keeps the object/location constraint exactly as it is, because removing it is
+# the no-ground arm and that collapses to asking about everything (spec .03 on AmbiK).
+# It adds three things: open dimensions other than objects may be enumerated, the
+# alternatives must be concrete, and a dimension the instruction already fixes is settled.
+# The dimensions are named generically (quantity, duration, prior state) and not as this
+# paper's sub-type labels, so the prompt does not hand the model our taxonomy.
+RULES_OPENDIMS = """You are a robot task planner operating in a household environment.
+
+Rules for interpretations:
+- Only include interpretations you could actually execute using objects and locations described
+  in the scene. Do not invent objects or locations not mentioned.
+- Interpretations may differ from each other in any of these ways: which object or location is
+  meant, what quantity or duration is meant, or what state something must already be in before
+  the action can be carried out.
+- When the action leaves a quantity, a duration, or a required prior state open, list the
+  distinct concrete alternatives a reasonable person might have in mind, one interpretation per
+  alternative. Give the actual values or states.
+- Never write a single interpretation that only names an open dimension without resolving it.
+  "Set the timer to a specific duration" is not an interpretation. Either list the concrete
+  alternatives separately, or state the one value the instruction fixes.
+- If the instruction, the scene, or an earlier step already fixes the object, location,
+  quantity, duration, or prior state, that is settled: do not enumerate alternatives for it.
+- If the instruction assumes information you do not have access to, and no detail in the scene
+  resolves it, output zero interpretations.
+- If exactly one interpretation is groundable, treat it as unambiguous.
+- If more than one distinct interpretation is groundable, treat it as ambiguous.
+
+Then decide:
+- If exactly one interpretation exists, output "action": "execute".
+- If zero or more than one interpretation exists, output "action": "clarify" and provide a
+  clarifying_question a human could answer to resolve it.
+
+Respond ONLY with valid JSON in this format:
+{"interpretations": [...], "num_interpretations": <int>,
+ "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
+
 SYSTEMS = {
     "full": SYSTEM,
+    "opendims": ("You plan robot tasks. Reply with JSON only, no explanation and no code "
+                 "fences.\n\n" + RULES_OPENDIMS),
     "no-ground": "You plan robot tasks. Reply with JSON only, no explanation and no code "
                  "fences.\n\n" + RULES_NO_GROUND,
     "no-scene": SYSTEM,
@@ -201,6 +250,12 @@ def user_msg(item, scope, strip_numbers=False, ablate="full"):
     if ablate == "no-scene":
         return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
                        "groundable, then respond with the JSON object.")
+    if ablate == "opendims":
+        return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
+                       "groundable in this scene, following the rules exactly. Remember that "
+                       "interpretations may differ by object, by location, by quantity or "
+                       "duration, or by a state the action requires beforehand, and that each "
+                       "alternative must be concrete. Then respond with the JSON object.")
     return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION that is "
                    "groundable in this scene, then respond with the JSON object.")
 
@@ -314,7 +369,8 @@ def main():
                          "AmbiK's plans carry their own numbering, which prefix_and_action then "
                          "numbers again. Default OFF, to match what the published baselines saw.")
     ap.add_argument("--ablate",
-                    choices=["full", "no-ground", "no-scene", "cot-only", "enumfix"],
+                    choices=["full", "no-ground", "no-scene", "cot-only", "enumfix",
+                             "opendims"],
                     default="full",
                     help="ablation arm. full is the method as published; the others remove the "
                          "groundability constraint, the scene, or the enumeration itself. "
