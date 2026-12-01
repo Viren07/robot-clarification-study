@@ -255,19 +255,31 @@ def concrete(slot, candidates):
 
 
 def openness(slot, settled, confidence, kept, checked):
-    """One number per slot. Two verified candidates is the strong signal; the model's own
-    confidence only moves it within a band, so a confident wrong 'settled' cannot hide a real
-    choice and an unconfident 'open' with nothing behind it cannot manufacture one.
+    """One continuous number per slot, blending what survived verification with what the model
+    believes. Larger means more open.
 
-    Fewer than two candidates is never an open choice, whatever the model says, because a
-    choice needs two things to choose between."""
+    CONTINUOUS ON PURPOSE. The first version returned a handful of clamped constants, and on
+    120 clear items it produced exactly four distinct values: 0.0, 0.35, 0.45 and 0.75. A
+    conformal threshold over a four-valued score has no resolution, every eps from 0.05 to 0.2
+    gave the same qhat, and 27 of 120 items sat exactly ON the threshold, so a strict test and
+    a non-strict one differed by 22 points of false-alarm rate. A score you cannot tune is not
+    a calibrated method, it is a hard-coded rule wearing a quantile.
+
+    Two components, weighted. The count of verified candidates dominates, because two things
+    the scene can supply is the strong evidence; the model's own belief moves it inside that
+    band without ever overriding it."""
     c = 0.5 if confidence is None else max(0.0, min(1.0, float(confidence)))
-    if len(kept) >= 2:
-        return max(0.60, 1.0 - c) if settled else max(0.75, c)
-    if settled:
-        return min(0.25, 1.0 - c)
-    # open, but fewer than two candidates survived. There is nothing to choose between.
-    return min(0.45, max(0.30, c)) if not checked else 0.35
+    p_open = (1.0 - c) if settled else c
+    n = len(kept)
+    if n >= 2:
+        count = 0.70 + 0.06 * min(n - 2, 5)
+    elif n == 1:
+        count = 0.22
+    else:
+        # nothing survived. A slot the code could check and that produced nothing is weaker
+        # evidence than one it could not check at all.
+        count = 0.05 if checked else 0.12
+    return round(min(1.0, max(0.0, 0.70 * count + 0.30 * p_open)), 4)
 
 
 def build_prompt(item, step, pfx, slots, one=None):
@@ -403,6 +415,10 @@ def main():
     ap.add_argument("--sub", default="")
     ap.add_argument("--per-slot", action="store_true")
     ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--rescore", action="store_true",
+                    help="recompute scores from the cached probe output, no API calls. Use "
+                         "after any change to verify() or openness(), so a scoring change "
+                         "never costs a rerun.")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -425,7 +441,9 @@ def main():
     if not items:
         sys.exit("no items after filtering")
     client = model = None
-    if not a.dry_run:
+    if a.rescore:
+        model = a.model
+    elif not a.dry_run:
         client, model = make_client()
     else:
         model = "dry-run"
@@ -433,7 +451,39 @@ def main():
         + ("__DRYRUN" if a.dry_run else "")
     print(f"slot planner | {len(items)} items | "
           f"{'one call per slot' if a.per_slot else 'one call per item'} | model {model}")
-    recs, calls = run(client, model, items, RESULTS / f"{tag}__test.jsonl", a)
+    out_path = RESULTS / f"{tag}__test.jsonl"
+    if a.rescore:
+        src = find_cache(out_path)
+        if not src.exists():
+            sys.exit(f"--rescore needs a cached run; {out_path.name} not found")
+        cached = {}
+        for line in src.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                cached[r["id"]] = r
+        byid = {x["id"]: x for x in items}
+        recs, calls, changed = [], 0, 0
+        for it in items:
+            r = cached.get(it["id"])
+            if r is None or r.get("failed"):
+                continue
+            step = r["scored_step"]
+            slots = select_slots(step, it)
+            parsed = {s: {"settled": v["settled"], "confidence": v["confidence"],
+                          "candidates": v["candidates"]}
+                      for s, v in r["per_slot"].items() if s in slots}
+            per, s_max, worst = score_item(it, parsed, step)
+            if r.get("score") != s_max:
+                changed += 1
+            r.update({"slots_selected": slots, "per_slot": per, "score": s_max,
+                      "worst_slot": worst, "rescored": True})
+            recs.append(r)
+        with out_path.open("w", encoding="utf-8") as f:
+            for r in recs:
+                f.write(json.dumps(r) + "\n")
+        print(f"rescored {len(recs)} cached items, {changed} scores changed, 0 API calls")
+    else:
+        recs, calls = run(client, model, items, out_path, a)
     ok = [r for r in recs if not r["failed"]]
     print(f"\n{len(ok)}/{len(recs)} parsed, {calls} API calls made")
 
