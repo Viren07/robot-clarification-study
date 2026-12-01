@@ -412,6 +412,15 @@ def main():
             "cot-only": "no enumeration: reason step by step then answer one yes/no question. "
                         "num_interpretations is 2 or 1 to fit the shared scoring path and "
                         "counts nothing, so AUROC here equals balanced accuracy.",
+            "opendims": "NOT an ablation. Keeps the object/location groundability constraint "
+                        "verbatim and adds three rules: interpretations may differ by quantity, "
+                        "duration, or a required prior state as well as by object or location; "
+                        "every alternative must be concrete, so a single reading that merely "
+                        "names an open dimension is forbidden; and a dimension already fixed by "
+                        "the instruction, the scene or an earlier step is settled and must not "
+                        "be enumerated. Targets the silent sub-types diagnosed on 2026-11-30, "
+                        "where the single-reading rate on ambiguous items is .797 parametric, "
+                        ".851 sequential and .716 preconditional against .014 referential.",
             "enumfix": "NOT an ablation. Adds rules that forbid enumerating over a slot the "
                        "instruction already closed, forbid inventing a destination the "
                        "instruction never asked for, require every reading to respect the "
