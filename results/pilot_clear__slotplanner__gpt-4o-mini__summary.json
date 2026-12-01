@@ -1,0 +1,38 @@
+{
+  "method": "slot planner (typed probes, scene-verified candidates, conformal threshold on the max slot openness)",
+  "backbone": "gpt-4o-mini",
+  "dataset": "pilot_clear",
+  "eps": 0.2,
+  "threshold": 0.5,
+  "threshold_from": "fallback 0.5, no calibration given",
+  "calibration_items": 0,
+  "items": 60,
+  "failed": 0,
+  "one_call_per_slot": false,
+  "api_calls": 60,
+  "slots_selected": {
+    "object": 60,
+    "place": 42,
+    "amount": 37,
+    "duration": 18,
+    "state": 60,
+    "tool": 27,
+    "source": 5
+  },
+  "worst_slot": {
+    "duration": 8,
+    "tool": 1,
+    "amount": 4,
+    "state": 1,
+    "place": 2
+  },
+  "false_open_rate_on_clear": 0.1833,
+  "note": "clear items only: this is the specificity risk the design lives or dies on. Under about 0.15 is worth building on.",
+  "slots_that_fired_on_clear_items": {
+    "duration": 4,
+    "tool": 1,
+    "amount": 4,
+    "state": 1,
+    "place": 2
+  }
+}

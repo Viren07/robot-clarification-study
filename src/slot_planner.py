@@ -111,9 +111,40 @@ VERB_TABLE = {
     "shape": ["object", "place"], "trim": ["object", "tool"], "glaze": ["object", "source"],
     "weigh": ["object", "tool"], "measure": ["object", "tool", "amount"],
     "scrape": ["object", "tool"], "clear": ["object", "place"],
-    "peel_": [], "default": ["object", "tool", "place", "amount"],
+    # added 2026-11-30 after the clear-half pilot: 183 of 888 steps used a verb the table did
+    # not have, so they fell to DEFAULT and were probed for roles their verb may not take.
+    "tip": ["object", "source", "place"], "lay": ["object", "place"],
+    "decant": ["object", "source", "place", "amount"],
+    "ladle": ["object", "source", "place", "amount"],
+    "turn": ["object", "tool"], "drop": ["object", "place"],
+    "brown": ["object", "place", "duration"], "reheat": ["object", "place", "duration"],
+    "carve": ["object", "tool"], "sear": ["object", "place", "duration"],
+    "slide": ["object", "place"], "baste": ["object", "tool", "source"],
+    "portion": ["object", "place", "amount"], "break": ["object", "tool"],
+    "lower": ["object", "place"], "scoop": ["object", "tool", "place", "amount"],
+    "arrange": ["object", "place"], "marinate": ["object", "place", "duration"],
+    "pull": ["object", "tool"], "skim": ["object", "tool"], "cover": ["object", "tool"],
+    "transfer": ["object", "source", "place"], "flip": ["object", "tool"],
+    "garnish": ["object", "source", "amount"], "divide": ["object", "place", "amount"],
+    "turn": ["object", "tool", "amount"], "lay": ["object", "place", "amount"],
+    "dice": ["object", "tool", "amount"], "prove": ["object", "place", "duration"],
+    "grill": ["object", "place", "duration", "amount"],
+    "crack": ["object", "place"], "fold": ["object", "tool", "amount"],
+    "knead": ["object", "tool", "duration"], "whip": ["object", "tool", "duration"],
+    "sift": ["object", "tool", "amount"], "layer": ["object", "place", "amount"],
+    "stack": ["object", "place"], "wrap": ["object", "tool"],
+    "unload": ["object", "source", "place"], "empty": ["object", "source", "place"],
+    "refill": ["object", "source", "amount"], "swap": ["object", "place"],
+    "toss": ["object", "place", "amount"], "coat": ["object", "source", "amount"],
+    "spray": ["object", "source", "amount"], "dip": ["object", "source", "duration"],
+    "rub": ["object", "source", "amount"], "pat": ["object", "tool"],
+    "tear": ["object", "amount"], "zest": ["object", "tool"], "juice": ["object", "tool"],
+    "halve": ["object", "tool"], "trim_": ["object", "tool"],
 }
-DEFAULT = VERB_TABLE["default"]
+# An unknown verb is probed only for what every action has: a thing acted on, and a state it
+# may need to be in. Probing it for a tool or a destination invents roles the verb may not take,
+# which is three of the eleven false opens in the clear-half pilot.
+DEFAULT = ["object", "state"]
 
 # A step that reuses something an earlier step changed, or that needs the object in a state
 # nothing established, is where sequential and preconditional live. Both are state slots; the
@@ -188,24 +219,55 @@ def grounded(candidate, scene, step, instruction):
 
 
 def verify(slot, candidates, item, step):
+    """Two code-side filters, one per kind of slot. A groundable slot's candidates must name
+    something the scene holds; an amount or a duration must name something specific."""
     if slot not in GROUNDABLE:
-        return list(candidates), False
+        return concrete(slot, candidates), slot in ("amount", "duration")
     keep = [c for c in candidates
             if grounded(c, item["scene_context"], step, item["instruction"])]
     return keep, True
 
 
+# A candidate list for an amount or a duration has to offer concrete alternatives. "some" and
+# "all", or "short", "medium" and "long", are a scale the model invented, not two fillings the
+# step leaves open: five of the eleven false opens in the clear-half pilot were exactly these.
+# A concrete candidate carries a number, a measure word, or a manner adverb.
+CONCRETE = re.compile(
+    r"\b(\d|one|two|three|four|five|six|seven|eight|nine|ten|half|quarter|dozen"
+    r"|minute|minutes|hour|hours|second|seconds|day|days|week|weeks"
+    r"|teaspoon|tablespoon|cup|cups|gram|grams|ml|litre|litres|pinch|splash|spoonful"
+    r"|drizzle|handful|slice|slices)\b|ly\b")
+VAGUE = {"some", "all", "none", "short", "medium", "long", "more", "less", "a lot", "a little",
+         "partial", "full", "enough", "any", "several", "few", "many", "high", "low"}
+
+
+def concrete(slot, candidates):
+    """For amount and duration, keep only candidates that name something specific."""
+    if slot not in ("amount", "duration"):
+        return list(candidates)
+    out = []
+    for c in candidates:
+        s = c.strip().lower().strip(".")
+        if s in VAGUE or not CONCRETE.search(s):
+            continue
+        out.append(c)
+    return out
+
+
 def openness(slot, settled, confidence, kept, checked):
     """One number per slot. Two verified candidates is the strong signal; the model's own
     confidence only moves it within a band, so a confident wrong 'settled' cannot hide a real
-    choice and an unconfident 'open' with nothing behind it cannot manufacture one."""
+    choice and an unconfident 'open' with nothing behind it cannot manufacture one.
+
+    Fewer than two candidates is never an open choice, whatever the model says, because a
+    choice needs two things to choose between."""
     c = 0.5 if confidence is None else max(0.0, min(1.0, float(confidence)))
     if len(kept) >= 2:
         return max(0.60, 1.0 - c) if settled else max(0.75, c)
     if settled:
         return min(0.25, 1.0 - c)
-    # open, but nothing verifiable behind it. For a groundable slot that is usually noise.
-    return 0.35 if checked else min(0.55, max(0.30, c))
+    # open, but fewer than two candidates survived. There is nothing to choose between.
+    return min(0.45, max(0.30, c)) if not checked else 0.35
 
 
 def build_prompt(item, step, pfx, slots, one=None):
