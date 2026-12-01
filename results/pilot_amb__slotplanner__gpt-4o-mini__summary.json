@@ -1,0 +1,29 @@
+{
+  "method": "slot planner (typed probes, scene-verified candidates, conformal threshold on the max slot openness)",
+  "backbone": "gpt-4o-mini",
+  "dataset": "pilot_amb",
+  "eps": 0.2,
+  "threshold": 0.5,
+  "threshold_from": "fallback 0.5, no calibration given",
+  "calibration_items": 0,
+  "items": 120,
+  "failed": 0,
+  "one_call_per_slot": false,
+  "api_calls": 120,
+  "slots_selected": {
+    "object": 120,
+    "place": 81,
+    "amount": 56,
+    "duration": 40,
+    "state": 120,
+    "tool": 38,
+    "source": 16
+  },
+  "worst_slot": {
+    "duration": 30,
+    "state": 76,
+    "amount": 12,
+    "source": 1,
+    "tool": 1
+  }
+}
