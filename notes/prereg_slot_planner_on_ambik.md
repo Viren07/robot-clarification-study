@@ -49,3 +49,47 @@ check found 136 of 300 AmbiK items falling through to the DEFAULT probe. The
 additions were written from verb semantics with no reference to item labels,
 and the check that they are not a fit to AmbiK is that our own numbers did not
 move: 4 of 888 slot sets changed and 0 of the 240 pilot items went stale.
+
+---
+
+# OUTCOME, recorded 2026-11-30 after the run
+
+Run: `ambik200__slotplanner__gpt-4o-mini`, eps 0.2, threshold 0.394 from
+conformal on the calibration clear half, 200 API calls, 0 failures.
+
+## The prediction was falsified at the pooled level
+
+Predicted: markedly above 0.5417, plausibly at or above 0.6233.
+Observed: **0.5500** (sens 0.300, spec 0.800).
+
+Head to head on the same 200 items, paired bootstrap over AmbiK's pair_id:
+slot planner minus intervention planner = **-0.0800, 95% CI [-0.1400,
+-0.0200]**. The interval excludes zero, so the slot planner is significantly
+worse than the intervention planner on AmbiK. As a method it is finished.
+
+## The mechanism it was built to test was supported, in the right order
+
+| AmbiK type | our analogue | bal acc | AUROC |
+|---|---|---|---|
+| preferences | in-step substitution (G1) | 0.6250 | 0.6884 |
+| common_sense | mixed | 0.5125 | 0.5450 |
+| safety | precondition (G3) | 0.4750 | 0.4575 |
+
+The ordering follows the in-step versus between-step axis the taxonomy
+predicts, on a dataset we did not build, with a 0.23 AUROC spread between the
+ends. It matches our own data: the slot planner is at or below chance on
+precondition-like ambiguity in both (AmbiK safety 0.4750, our preconditional
+0.5000) and above chance on substitution-like ambiguity in both.
+
+So the taxonomy's axis replicates externally while the method built on it does
+not clear the existing one. Both statements go in the paper.
+
+## Two further findings
+
+1. The conformal layer is correct. eps was fixed at 0.2 in advance and the
+   realised false-open rate is 0.200. The failure is in the score's
+   discriminative power, not in the inference built on it.
+2. 28.1% of ambiguous-clear score pairs are exact ties, so the ROC has long
+   flat segments and AUROC is capped mechanically at 0.5824. No threshold
+   choice could have rescued this run, which is why no fitted-threshold
+   figure is reported.
