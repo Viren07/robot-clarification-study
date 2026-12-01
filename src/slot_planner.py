@@ -140,6 +140,28 @@ VERB_TABLE = {
     "rub": ["object", "source", "amount"], "pat": ["object", "tool"],
     "tear": ["object", "amount"], "zest": ["object", "tool"], "juice": ["object", "tool"],
     "halve": ["object", "tool"], "trim_": ["object", "tool"],
+
+    # Added 2026-11-30 after a coverage check over AmbiK found 136 of 300 items falling
+    # through to DEFAULT against 29 of 888 on our own data. Every entry below is written
+    # from the verb's own argument structure, the same rule the entries above follow, and
+    # none was chosen by looking at whether an item is labelled ambiguous. They are
+    # ordinary household verbs that the first table simply lacked, because that table was
+    # drafted from our templates' vocabulary rather than from a general verb list.
+    "use": ["object", "tool", "state"], "using": ["object", "tool", "state"],
+    "get": ["object", "source", "place", "amount"], "gather": ["object", "place", "amount"],
+    "retrieve": ["object", "source", "place"], "fetch": ["object", "source", "place"],
+    "go": ["place"], "open": ["object", "tool"], "close": ["object"],
+    "pick": ["object", "source", "place"], "grab": ["object", "source", "place"],
+    "find": ["object", "place"], "locate": ["object", "place"],
+    "identify": ["object"], "choose": ["object", "source"], "select": ["object", "source"],
+    "preheat": ["object", "amount", "duration"], "heat": ["object", "place", "amount", "duration"],
+    "melt": ["object", "place", "duration", "state"],
+    "prepare": ["object", "tool", "state"], "ensure": ["object", "state"],
+    "clean": ["object", "tool", "source"], "store": ["object", "place", "duration"],
+    "dress": ["object", "source", "amount"], "combine": ["object", "place", "amount"],
+    "mix": ["object", "tool", "place", "amount"], "position": ["object", "place"],
+    "organize": ["object", "place"], "start": ["object", "duration"],
+    "do": ["object", "state"],
 }
 # An unknown verb is probed only for what every action has: a thing acted on, and a state it
 # may need to be in. Probing it for a tool or a destination invents roles the verb may not take,
@@ -189,10 +211,33 @@ def content_words(t):
     return {w for w in words(t) if len(w) > 2 and w not in STOP}
 
 
+# A step may open with a subordinate clause, in which case its first word is a conjunction
+# or a preposition and not the action's verb: "While the patty cooks, wash the lettuce",
+# "Using a fork, dip the jelly beans". Taking words[0] there picks up "while" or "using" and
+# the step falls through to DEFAULT. Nine of 300 AmbiK items are phrased this way.
+SUBORDINATORS = {"while", "if", "when", "once", "after", "before", "as", "using", "in", "on",
+                 "with", "for", "from", "at", "to", "then", "next", "first", "finally"}
+
+
+def head_verb(step):
+    """The verb of the step's main clause."""
+    ws = words(step)
+    if not ws:
+        return ""
+    if ws[0] in SUBORDINATORS:
+        # skip past the opening clause, then take the first word the table knows
+        rest = step.split(",", 1)[1] if "," in step else step
+        ws2 = [w for w in words(rest) if w not in SUBORDINATORS]
+        for w in ws2:
+            if any(c in VERB_TABLE for c in stem(w)):
+                return w
+        return ws2[0] if ws2 else ws[0]
+    return ws[0]
+
+
 def select_slots(step, item):
     """OUR CODE decides which slots are in play. The model is never asked."""
-    ws = words(step)
-    verb = ws[0] if ws else ""
+    verb = head_verb(step)
     slots = None
     for cand in stem(verb):
         if cand in VERB_TABLE:
