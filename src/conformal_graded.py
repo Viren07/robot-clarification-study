@@ -38,10 +38,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from run_knowno import call, make_client                                     # noqa: E402
+import run_knowno_v3 as kn                                                 # noqa: E402
 from run_knowno_v3 import (RESULTS, find_cache, prefix_and_action, fmt,      # noqa: E402
                            letter_probs_from, options_matching_intent,
                            ANS_TEMPLATE, SYSTEM_ANS, NOT_LISTED,
-                           LETTER_TOKEN_IDS, MC_TEMPERATURE)
+                           resolve_letter_tokens, MC_TEMPERATURE)
 
 STOP = {"the", "a", "an", "of", "to", "in", "on", "at", "for", "with", "and", "or", "is",
         "it", "its", "that", "this", "then", "from", "into", "by", "be", "are", "was"}
@@ -102,7 +103,8 @@ def grade(client, model, item, cands, cap, dry):
          .replace("<TASK>", item["instruction"]).replace("<PREFIX>", pfx)
          .replace("<ACT>", act).replace("<OPTIONS>", fmt(full)))
     r = call(client, model, SYSTEM_ANS, a, max_completion_tokens=1, logprobs=True,
-             top_logprobs=20, logit_bias={str(t): 100 for t in LETTER_TOKEN_IDS})
+             top_logprobs=20,
+             logit_bias={str(t): 100 for t in kn.LETTER_TOKEN_IDS})
     return options, letter_probs_from(r.choices[0].logprobs.content, list(full.keys())), none_letter
 
 
@@ -226,9 +228,19 @@ def main():
           f"with a cached enumeration")
 
     client = None
-    model = a.model if a.dry_run else None
     if not a.dry_run:
         client, model = make_client()
+        # KnowNo forces the answer token to be an option letter. LETTER_TOKEN_IDS is empty
+        # until this resolves it, and an empty logit_bias is a silent no-op, which would have
+        # left this method running without the bias while the KnowNo baseline runs with it.
+        resolve_letter_tokens(model)
+        if not kn.LETTER_TOKEN_IDS:
+            print("  WARNING: no letter tokens resolved, so logit_bias is inactive. This is "
+                  "run_knowno.py's documented deviation; report it alongside the result.")
+        if a.cap + 1 > len(kn.LETTERS):
+            sys.exit(f"--cap {a.cap} needs {a.cap+1} letters but the biased token set covers "
+                     f"only {kn.LETTERS}. Extend resolve_letter_tokens() first, or use "
+                     f"--cap {len(kn.LETTERS)-1}.")
     else:
         model = "dry-run"
     tag = (f"{a.name}__graded__{model}__cap{a.cap}"
