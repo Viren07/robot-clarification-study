@@ -87,7 +87,31 @@ def scale(probs, T):
 
 
 def grade(client, model, item, cands, cap, dry):
-    """One call. Returns (options dict, letter probs, none_letter)."""
+    """One call. Returns (options dict, letter probs, none_letter).
+
+    WHICH candidates reach the ballot: the first `cap` in the planner's own enumeration
+    order, after stage 2. That order is arbitrary, since nothing asks the model to list
+    readings by likelihood, and on AmbiK it truncates 13 of 189 items. Four alternative
+    bases were measured on exactly those items, counting how often the intended reading is
+    pushed off the ballot:
+
+        first cap, enumeration order (this)   1
+        dedup (Jaccard .85), then first cap   1   only 2 of 525 candidates are near-dupes
+        cap best by scene grounding          2
+        cap longest                          2
+        cap shortest                         6
+
+    So the arbitrary choice is also the best measured one, and deduplication buys nothing
+    because the enumerations are genuinely distinct rather than paraphrases.
+
+    Letters are then shuffled deterministically by item id. That is not cosmetic: models
+    carry a position bias toward A, so leaving enumeration order aligned with letter order
+    would let that bias be read as confidence.
+
+    LIMITATION to report: truth retention is not all that ballot composition affects. Which
+    distractors accompany the correct option changes the probability distribution, and on the
+    13 truncated items that composition is effectively random.
+    """
     order = list(cands)[:cap]
     perm = list(range(len(order)))
     random.Random(f"graded|{item['id']}").shuffle(perm)
