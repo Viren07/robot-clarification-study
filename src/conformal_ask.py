@@ -49,8 +49,10 @@ Known coarseness, reported: counts are integers, so only qhat in {1, 2} is reach
 a 60-item calibration half and the risk-coverage curve is a step function. A continuous
 nonconformity score is the motivated next refinement.
 """
+import argparse
 import json
 import math
+import statistics as st
 import sys
 from pathlib import Path
 
@@ -59,10 +61,20 @@ sys.path.insert(0, str(ROOT / "src"))
 from slot_planner import select_slots                     # noqa: E402
 from run_knowno_v3 import prefix_and_action               # noqa: E402
 
-CAL_RUN = ROOT / "results/cal60_full__intervention__gpt-4o-mini__scope-step__test.jsonl"
-TST_RUN = ROOT / "results/final504__intervention__gpt-4o-mini__scope-step__test.jsonl"
-CAL_DATA = ROOT / "data/paired/release/calib_60.json"
-TST_DATA = ROOT / "data/paired/release/test_444.json"
+DEFAULTS = {
+    "ours": dict(
+        cal_run="results/cal60_full__intervention__gpt-4o-mini__scope-step__test.jsonl",
+        tst_run=["results/final504__intervention__gpt-4o-mini__scope-step__test.jsonl"],
+        cal_data="data/paired/release/calib_60.json",
+        tst_data="data/paired/release/test_444.json"),
+    # AmbiK: three cached test repeats, so the sd comes free. Added 2026-12-05.
+    "ambik": dict(
+        cal_run="results/ambikcalib100__intervention__gpt-4o-mini__scope-step__test.jsonl",
+        tst_run=[f"results/ambik200_r{i}__intervention__gpt-4o-mini__scope-step__test.jsonl"
+                 for i in (1, 2, 3)],
+        cal_data="data/ambik/ambik_calib100_instructions.json",
+        tst_data="data/ambik/ambik_sample200_instructions.json"),
+}
 
 count = lambda r: r.get("num_interpretations") or 0
 stem = lambda i: i[6:] if i.startswith("unamb_") else i[4:]
@@ -80,10 +92,72 @@ def qhat(scores, eps):
     return s[k - 1] if k <= n else float("inf")
 
 
+def load_items(p):
+    d = json.loads(Path(p).read_text(encoding="utf-8"))
+    return {x["id"]: x for x in (d["items"] if isinstance(d, dict) and "items" in d else d)}
+
+
+def assert_aligned(run, D, label):
+    """The unscr102 lesson: never join a cached run to data by id without checking."""
+    bad = [r["id"] for r in run if r["id"] in D
+           and (r.get("instruction") or "").strip() != D[r["id"]]["instruction"].strip()]
+    if bad:
+        sys.exit(f"ALIGNMENT: {label} has {len(bad)} ids whose cached instruction disagrees "
+                 f"with the data (e.g. {bad[:3]}). Refusing to score across a renumbering.")
+
+
+def repeats_table(cfg, items):
+    """Conformal ask rule across however many cached test repeats the dataset has."""
+    cal = [r for r in load_jsonl(ROOT / cfg["cal_run"]) if not r.get("failed")]
+    assert_aligned(cal, items, "calibration run")
+    calC = [r for r in cal if r["category"] == "unambiguous"]
+    cnts = sorted(count(r) for r in calC)
+    print(f"calibration clear half: n={len(calC)}  median {st.median(cnts)}  max {max(cnts)}")
+    print(f"  counts {cnts}\n")
+    runs = []
+    for rp in cfg["tst_run"]:
+        R = [r for r in load_jsonl(ROOT / rp) if not r.get("failed") and r["id"] in items]
+        assert_aligned(R, items, rp)
+        runs.append((Path(rp).name.split("__")[0], R))
+    print(f"{'eps':>6}{'bound':>8}{'qhat':>7}  "
+          + "".join(f"{n[-8:]:>10}" for n, _ in runs)
+          + f"{'mean':>9}{'sd':>8}{'FA':>8}{'holds':>7}")
+    for eps in [0.05, 0.10, 0.20, 0.30, 0.40, 0.50]:
+        q = qhat(cnts, eps)
+        vals, fas = [], []
+        for _, R in runs:
+            A = [r for r in R if r["category"] == "ambiguous"]
+            C = [r for r in R if r["category"] == "unambiguous"]
+            se = sum(count(r) > q for r in A) / len(A)
+            fa = sum(count(r) > q for r in C) / len(C)
+            vals.append(0.5 * (se + 1 - fa)); fas.append(fa)
+        sd = st.stdev(vals) if len(vals) > 1 else 0.0
+        mfa = st.mean(fas)
+        print(f"{eps:>6.2f}{1-eps:>8.2f}{q:>7}  " + "".join(f"{v:>10.4f}" for v in vals)
+              + f"{st.mean(vals):>9.4f}{sd:>8.4f}{mfa:>8.4f}{'yes' if mfa <= eps else 'NO':>7}")
+    for n, R in runs:
+        A = [r for r in R if r["category"] == "ambiguous"]
+        C = [r for r in R if r["category"] == "unambiguous"]
+        p1a = sum(count(r) == 1 for r in A) / len(A)
+        p1c = sum(count(r) == 1 for r in C) / len(C)
+        pred = 0.5 * (1 + p1c - p1a)
+        act = 0.5 * (sum(bool(r["asked"]) for r in A) / len(A)
+                     + sum(not bool(r["asked"]) for r in C) / len(C))
+        print(f"  Prop 1  {n:<16} predicted {pred:.4f}  actual {act:.4f}  err {abs(pred-act):.4f}")
+
+
 def main():
-    cal, tst = load_jsonl(CAL_RUN), load_jsonl(TST_RUN)
-    items = {x["id"]: x for x in json.loads(CAL_DATA.read_text(encoding="utf-8"))}
-    items.update({x["id"]: x for x in json.loads(TST_DATA.read_text(encoding="utf-8"))})
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dataset", choices=sorted(DEFAULTS), default="ours")
+    a = ap.parse_args()
+    cfg = DEFAULTS[a.dataset]
+    items = load_items(ROOT / cfg["cal_data"]) | load_items(ROOT / cfg["tst_data"])
+    print(f"dataset: {a.dataset}   calibration {cfg['cal_data']}   "
+          f"{len(cfg['tst_run'])} test run(s)\n")
+    if a.dataset != "ours":
+        repeats_table(cfg, items)
+        return
+    cal, tst = load_jsonl(ROOT / cfg["cal_run"]), load_jsonl(ROOT / cfg["tst_run"][0])
 
     A = [r for r in tst if r["category"] == "ambiguous"]
     C = [r for r in tst if r["category"] == "unambiguous"]
