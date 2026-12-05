@@ -6,21 +6,38 @@ fixed, so the difference measures what the enumeration contributes.
 
 | dataset | full enumeration | cot-only | enumeration is worth |
 |---|---|---|---|
-| our_504 `calib_60` | **0.7417** | 0.5167 | **+0.2250**, CI [+0.1500, +0.3000], significant |
+| **our_504 `test_444`** | **0.7140** | 0.5349 | **+0.1791**, CI [+0.1520, +0.2072], significant |
+| our_504 `calib_60` | 0.7417 | 0.5167 | +0.2250, CI [+0.1500, +0.3000], significant |
 | AmbiK `test200` | 0.6250 sd 0.0180 | 0.6317 sd 0.0225 | -0.0067, CI [-0.0433, +0.0600], ns |
 
-Both are 3-repeat means on AmbiK and single runs on calib_60.
+AmbiK figures are 3-repeat means; our_504 figures are single runs.
 
-## Per sub-type on our_504
+## The headline, at matched false-alarm rate
 
-| sub-type | full | cot-only | enumeration worth |
+On test_444 both arms ask on exactly 61 of 444 clear items, so specificity is
+identical at 0.8626 and the whole difference is sensitivity:
+
+|  | sens | spec | bal |
 |---|---|---|---|
-| spatial | 1.0000 | 0.6000 | +0.4000 |
-| instrumental | 0.8500 | 0.5000 | +0.3500 |
-| sequential | 0.6000 | 0.3000 | +0.3000 |
-| parametric | 0.6500 | 0.5000 | +0.1500 |
-| referential | 0.8000 | 0.7000 | +0.1000 |
-| preconditional | 0.5500 | 0.5000 | +0.0500 |
+| full enumeration | **0.5653** | 0.8626 | 0.7140 |
+| cot-only | 0.2072 | 0.8626 | 0.5349 |
+
+At the same interruption rate the enumeration catches 2.7x as many true
+ambiguities. That is the cleanest form of the claim and the one to report.
+
+## Per sub-type on test_444
+
+| sub-type | full | cot-only | worth | full sens | cot sens |
+|---|---|---|---|---|---|
+| instrumental | 0.8378 | 0.5541 | +0.2838 | 0.851 | 0.149 |
+| sequential | 0.5000 | 0.2838 | +0.2162 | 0.149 | 0.135 |
+| spatial | 0.8986 | 0.6892 | +0.2095 | 0.892 | 0.419 |
+| referential | 0.8986 | 0.7365 | +0.1622 | 0.986 | 0.486 |
+| preconditional | 0.5811 | 0.4459 | +0.1351 | 0.297 | 0.027 |
+| parametric | 0.5676 | 0.5000 | +0.0676 | 0.216 | 0.027 |
+
+Positive on all six. The yes/no question essentially never fires on parametric
+or preconditional items, 2 of 74 each.
 
 ## Why the two datasets differ
 
