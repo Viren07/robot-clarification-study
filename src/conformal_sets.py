@@ -13,6 +13,14 @@ risk: P(true reading in the set) >= 1 - eps. That is KnowNo's guarantee type, wh
 the comparison with KnowNo apples-to-apples rather than a comparison of two different
 quantities. Step 3 also removes the need to guess a cutoff for step 2.
 
+PROPOSITION 2 (limit case). As eps -> 0 the conformal threshold falls to the bottom of
+the score range, no candidate is ever dropped, and the prediction set is exactly the LLM's
+own enumeration. The ask-iff-size-not-one rule then coincides with the shipped count rule
+(measured: eps 0.01 gives threshold -inf and bal 0.7153 against the count rule's 0.7164,
+the residual being four unparsed items). So the count rule is not an ad-hoc heuristic; it
+is the 100%-coverage limit of this conformal family, and every eps > 0 trades coverage of
+the true reading for a smaller set.
+
 Calibration uses clear items only, where the intended reading is unique and identifiable
 from user_intent. Calibrating on ambiguous items would be ill-posed: having more than one
 valid reading is what makes them ambiguous.
@@ -122,7 +130,7 @@ def main():
     C = [r for r in tst if r["category"] == "unambiguous"]
     print(f"\n{'eps':>6}{'target':>9}{'keep g>=':>10}{'achieved cov':>14}"
           f"{'sens':>8}{'spec':>8}{'bal':>9}")
-    for eps in [0.05, 0.10, 0.20, 0.30]:
+    for eps in [0.01, 0.05, 0.10, 0.20, 0.30]:
         thr = 1.0 - qhat_from(nc, eps)
         size = lambda r: sum(1 for g in cand_scores(r, D) if g >= thr)
         cov = covn = 0
