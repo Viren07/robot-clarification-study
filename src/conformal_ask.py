@@ -24,8 +24,21 @@ actually has to bound: how often it stops to ask when nothing was wrong.
 
 The empirical content is that the guarantee holds at every eps tested on held-out data,
 that eps becomes a deployment knob instead of a fixed rule, and that the shipped heuristic
-turns out to BE the conformal rule at eps ~ 0.137. The ask rule is therefore not tuned; it
-sits at a stateable risk level.
+has a REALISED false-ask rate of 0.1374, so it satisfies the conformal bound for any eps
+>= 0.1374, the tightest reachable standard level being eps = 0.20.
+
+CORRECTION (2026-12-05). An earlier version of this docstring claimed the heuristic "IS the
+conformal rule at eps ~ 0.137". That conflated realised risk with target risk. Split
+conformal is conservative on an integer score: calibrated to TARGET eps = 0.137 it returns
+qhat = 2, a strictly more cautious rule with a realised false-ask rate of 0.0293 and
+balanced accuracy 0.6002, not 0.7140. The two rules are not the same. What is true is the
+weaker statement above, plus Proposition 2 in conformal_sets.py: the count rule is the
+eps -> 0 limit of the set-valued family.
+
+The price of the guarantee, which must be stated plainly rather than implied away: only
+qhat in {1, 2} is reachable, so there are exactly two operating points. A 95% bound
+(eps = 0.05) costs balanced accuracy 0.6002; an 80% bound (eps = 0.20) gives 0.7151. There
+is no setting that delivers 95% at 0.7151.
 
 MONDRIAN variant. Groups must be observable at test time, so the gold sub-type cannot be
 used. select_slots(step) is pure code over the step text and so is admissible. It achieves
@@ -112,7 +125,9 @@ def main():
     hsp = sum(not bool(r["asked"]) for r in C) / len(C)
     print(f"\n  shipped heuristic (ask iff count != 1): bal {0.5*(hse+hsp):.4f}, "
           f"false-ask {1-hsp:.4f}")
-    print("  the heuristic IS the conformal rule at eps ~ 0.137, so the rule is not tuned.")
+    print("  the heuristic's REALISED false-ask rate is 0.1374, so it satisfies the bound")
+    print("  for any eps >= 0.1374. It is NOT the conformal rule targeting 0.137: that rule")
+    print("  is qhat=2, more conservative, and scores 0.6002. Realised risk is not target risk.")
     print("  COARSENESS: integer counts admit only qhat in {1,2} here, so the curve is a")
     print("  step function. A continuous nonconformity score is the motivated refinement.")
 
