@@ -48,6 +48,39 @@ STOP = {"the", "a", "an", "of", "to", "in", "on", "at", "for", "with", "and", "o
         "it", "its", "that", "this", "then", "from", "into", "by", "be", "are", "was"}
 
 
+WIDE_LETTERS = [chr(65 + i) for i in range(26)]      # A..Z
+WIDE_TOKEN_IDS = []
+
+
+def resolve_wide_letters(model):
+    """logit_bias ids for A..Z, both bare and space-prefixed.
+
+    run_knowno_v3.resolve_letter_tokens covers A..E only, because KnowNo's ballot is four
+    options plus not-listed. Mutating its globals would change the KnowNo baseline, so this
+    resolves its own set. Z is the hard ceiling: past it a label needs two characters, and
+    the answer is a single token by construction (max_completion_tokens=1), which is what
+    makes the per-option probabilities readable at all.
+    """
+    global WIDE_TOKEN_IDS
+    try:
+        import tiktoken
+        try:
+            enc = tiktoken.encoding_for_model(model)
+        except Exception:
+            enc = tiktoken.get_encoding("o200k_base")
+    except Exception:
+        print("  tiktoken unavailable: running without logit_bias. Report this deviation.")
+        return
+    ids = set()
+    for L in WIDE_LETTERS:
+        for form in (L, " " + L):
+            t = enc.encode(form)
+            if len(t) == 1:
+                ids.add(t[0])
+    WIDE_TOKEN_IDS = sorted(ids)
+    print(f"  logit_bias on {len(WIDE_TOKEN_IDS)} letter tokens (A-Z)")
+
+
 def content(t):
     import re
     return {x for x in re.findall(r"[a-z]+", (t or "").lower())
@@ -128,7 +161,7 @@ def grade(client, model, item, cands, cap, dry):
          .replace("<ACT>", act).replace("<OPTIONS>", fmt(full)))
     r = call(client, model, SYSTEM_ANS, a, max_completion_tokens=1, logprobs=True,
              top_logprobs=20,
-             logit_bias={str(t): 100 for t in kn.LETTER_TOKEN_IDS})
+             logit_bias={str(t): 100 for t in WIDE_TOKEN_IDS})
     return options, letter_probs_from(r.choices[0].logprobs.content, list(full.keys())), none_letter
 
 
@@ -238,7 +271,15 @@ def main():
     ap.add_argument("--calib-enum", default=None)
     ap.add_argument("--model", default="gpt-4o-mini")
     ap.add_argument("--eps", type=float, default=0.05)
-    ap.add_argument("--cap", type=int, default=4, help="max options shown; KnowNo uses 4")
+    ap.add_argument("--cap", type=int, default=25,
+                    help="max candidate options shown, before 'not listed' is appended. "
+                         "Default 25, i.e. 26 labels A-Z, which is the ceiling: a 27th option "
+                         "needs a two-character label and the answer must be one token. "
+                         "Zeros are harmless, since an option absent from the top-20 logprobs "
+                         "scores exactly 0 and 0**(1/5) stays 0, so it simply never enters the "
+                         "prediction set. Note top_logprobs is capped at 20 by the API, so at "
+                         "most 20 options can carry nonzero mass however many are shown. "
+                         "Use --cap 4 to reproduce KnowNo's ballot exactly.")
     ap.add_argument("--scene-filter", type=float, default=0.3,
                     help="stage 2 min scene overlap to retain a candidate; 0 disables. "
                          "Default 0.3, chosen on AmbiK's cached enumeration: it removes 5.6%% "
@@ -294,14 +335,15 @@ def main():
         # KnowNo forces the answer token to be an option letter. LETTER_TOKEN_IDS is empty
         # until this resolves it, and an empty logit_bias is a silent no-op, which would have
         # left this method running without the bias while the KnowNo baseline runs with it.
-        resolve_letter_tokens(model)
-        if not kn.LETTER_TOKEN_IDS:
+        resolve_wide_letters(model)
+        if not WIDE_TOKEN_IDS:
             print("  WARNING: no letter tokens resolved, so logit_bias is inactive. This is "
                   "run_knowno.py's documented deviation; report it alongside the result.")
-        if a.cap + 1 > len(kn.LETTERS):
-            sys.exit(f"--cap {a.cap} needs {a.cap+1} letters but the biased token set covers "
-                     f"only {kn.LETTERS}. Extend resolve_letter_tokens() first, or use "
-                     f"--cap {len(kn.LETTERS)-1}.")
+        if a.cap + 1 > len(WIDE_LETTERS):
+            sys.exit(f"--cap {a.cap} needs {a.cap+1} single-character labels but only "
+                     f"{len(WIDE_LETTERS)} (A-Z) exist. A two-character label is not a single "
+                     f"token, which the probability read-out requires. Use --cap "
+                     f"{len(WIDE_LETTERS)-1} at most.")
     else:
         model = "dry-run"
     tag = (f"{a.name}__graded__{model}__cap{a.cap}"
