@@ -31,6 +31,7 @@ import argparse
 import json
 import math
 import random
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -82,7 +83,6 @@ def resolve_wide_letters(model):
 
 
 def content(t):
-    import re
     return {x for x in re.findall(r"[a-z]+", (t or "").lower())
             if len(x) > 2 and x not in STOP}
 
@@ -301,7 +301,7 @@ def true_nonconformity(rec, T):
     """1 - p(true option). Truth from AmbiK's own matcher; ['E'] when nothing matches."""
     if rec.get("failed") or not rec.get("probs"):
         return None
-    truth = options_matching_intent(rec["options"], rec.get("user_intent"))
+    truth = TRUTH(rec["options"], rec.get("user_intent"))
     if not truth:
         return None
     p = scale(rec["probs"], T)
