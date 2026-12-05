@@ -132,6 +132,36 @@ def grade(client, model, item, cands, cap, dry):
     return options, letter_probs_from(r.choices[0].logprobs.content, list(full.keys())), none_letter
 
 
+def ballot_size(rec):
+    """Number of options the model actually chose between, not-listed included."""
+    return len(rec.get("probs") or {})
+
+
+def group_of(rec, mode):
+    """Mondrian groups. Must be observable at test time, and ballot size is.
+
+    bucket: 2 against 3-or-more. This is the granularity the calibration set can afford.
+            A (1-eps) quantile does not exist at all unless the group holds at least
+            ceil(1/eps)-1 items (19 at eps=0.05), so per-size groups with 9 items would
+            be degenerate and silently fall back to pooled.
+    size:   the exact ballot size, for diagnosis.
+    """
+    if mode == "none":
+        return "all"
+    n = ballot_size(rec)
+    if mode == "size":
+        return f"n={n}"
+    return "n=2" if n <= 2 else "n>=3"
+
+
+def min_calib_n(eps):
+    """Smallest calibration size for which the (1-eps) quantile is finite."""
+    n = 1
+    while math.ceil((n + 1) * (1 - eps)) > n:
+        n += 1
+    return n
+
+
 def qhat_from(nc, eps):
     s = sorted(nc)
     n = len(s)
@@ -218,6 +248,13 @@ def main():
                          "readings, and cut clear items harder, since mean grounding is 0.779 "
                          "on ambiguous candidates against 0.522 on clear ones.")
     ap.add_argument("--temperature", type=float, default=MC_TEMPERATURE)
+    ap.add_argument("--mondrian", choices=["none", "bucket", "size"], default="bucket",
+                    help="group-conditional calibration. Groups are ballot size, which is "
+                         "observable at test time unlike the gold label. 'bucket' is 2 vs 3+, "
+                         "the granularity 100 calibration items can afford; 'size' is exact "
+                         "size, for diagnosis; 'none' is one pooled threshold. All three are "
+                         "computed and reported every run at no extra cost; this only picks "
+                         "which one the headline fields use.")
     ap.add_argument("--ask-on-none", action="store_true",
                     help="also ask when the not-listed option is in the set (KnowNo's rule)")
     ap.add_argument("--limit", type=int, default=0)
@@ -272,55 +309,111 @@ def main():
            + ("__DRYRUN" if a.dry_run else ""))
     recs, calls = run(client, model, items, enum, RESULTS / f"{tag}__test.jsonl", a)
 
-    qh = None
+    crecs = []
     if a.calib_data and a.calib_enum:
         citems = load(a.calib_data)
         cenum = load_enum(a.calib_enum)
-        crecs, ccalls = run(client, model, citems, cenum,
-                            RESULTS / f"{tag}__calib.jsonl", a)
+        cbad = [it["id"] for it in citems if it["id"] in cenum
+                and (cenum[it["id"]].get("instruction") or "").strip() != it["instruction"].strip()]
+        if cbad:
+            sys.exit(f"ALIGNMENT in the calibration run: {len(cbad)} ids disagree "
+                     f"(e.g. {cbad[:3]}). Refusing.")
+        crecs, ccalls = run(client, model, citems, cenum, RESULTS / f"{tag}__calib.jsonl", a)
         calls += ccalls
-        nc = [x for x in (true_nonconformity(r, a.temperature) for r in crecs) if x is not None]
-        qh = qhat_from(nc, a.eps)
-        print(f"\nconformal: {len(nc)} calibration items, qhat {qh:.4f} -> "
-              f"keep options with p >= {1-qh:.4f}  ({ccalls} calls)")
 
-    thr = 1.0 - qh if qh is not None else 0.5
     ok = [r for r in recs if not r.get("failed") and r.get("probs")]
     A = [r for r in ok if r["category"] == "ambiguous"]
     C = [r for r in ok if r["category"] == "unambiguous"]
-    def asks(r):
-        s = pred_set(r, thr, a.temperature)
-        return len(s) != 1 or (a.ask_on_none and r["none_letter"] in s)
+    need = min_calib_n(a.eps)
+
+    def thresholds(mode):
+        """Per-group thresholds, pooled fallback for groups too small for the quantile."""
+        if not crecs:
+            # no calibration run: fall back to a fixed 0.5 so the pipeline still reports
+            return {"__pooled__": 0.5}, {}, ["no calibration data: threshold fixed at 0.5"]
+        pooled_nc, by = [], {}
+        for r in crecs:
+            x = true_nonconformity(r, a.temperature)
+            if x is None:
+                continue
+            pooled_nc.append(x)
+            by.setdefault(group_of(r, mode), []).append(x)
+        pooled = qhat_from(pooled_nc, a.eps)
+        thr, fell = {"__pooled__": 1.0 - pooled}, []
+        for g, v in by.items():
+            if len(v) >= need:
+                thr[g] = 1.0 - qhat_from(v, a.eps)
+            else:
+                thr[g] = 1.0 - pooled
+                fell.append(f"{g} (n={len(v)} < {need})")
+        return thr, {g: len(v) for g, v in by.items()}, fell
+
+    def evaluate(mode):
+        thr, sizes, fell = thresholds(mode)
+        pick = lambda r: thr.get(group_of(r, mode), thr["__pooled__"])
+        def asks(r):
+            st = pred_set(r, pick(r), a.temperature)
+            return len(st) != 1 or (a.ask_on_none and r["none_letter"] in st)
+        out = {"groups": sizes, "thresholds": {g: round(v, 4) for g, v in thr.items()},
+               "groups_using_pooled_fallback": fell}
+        if A and C:
+            se = sum(asks(r) for r in A) / len(A)
+            sp = sum(not asks(r) for r in C) / len(C)
+            out.update({"asked_on_ambiguous": f"{sum(asks(r) for r in A)}/{len(A)}",
+                        "asked_on_clear": f"{sum(asks(r) for r in C)}/{len(C)}",
+                        "sensitivity": round(se, 4), "specificity": round(sp, 4),
+                        "balanced_accuracy": round((se + sp) / 2, 4)})
+            cov, per = 0, {}
+            for r in ok:
+                t = options_matching_intent(r["options"], r.get("user_intent"))
+                if not t:
+                    continue
+                st = pred_set(r, pick(r), a.temperature)
+                hit = any((r["none_letter"] if x == "E" and x not in r["probs"] else x) in st
+                          for x in t)
+                cov += hit
+                g = group_of(r, mode)
+                per.setdefault(g, [0, 0])
+                per[g][0] += hit
+                per[g][1] += 1
+            out["true_option_covered"] = round(cov / len(ok), 4)
+            out["coverage_by_group"] = {g: f"{h}/{n} = {h/n:.4f}" for g, (h, n) in sorted(per.items())}
+            out["set_size_ambiguous"] = dict(sorted(Counter(
+                len(pred_set(r, pick(r), a.temperature)) for r in A).items()))
+            out["set_size_clear"] = dict(sorted(Counter(
+                len(pred_set(r, pick(r), a.temperature)) for r in C).items()))
+        return out
+
     summary = {"method": "graded conformal sets (enumerate -> scene filter -> LLM grades "
                          "options -> split conformal -> ask iff |set| != 1)",
                "backbone": model, "dataset": a.name, "eps": a.eps, "cap": a.cap,
-               "scene_filter_min_overlap": a.scene_filter, "option_temperature": a.temperature,
+               "scene_filter_min_overlap": a.scene_filter,
+               "option_temperature": a.temperature,
                "ask_on_not_listed": bool(a.ask_on_none),
-               "threshold_keep_p_at_least": thr, "api_calls": calls,
-               "items": len(recs), "scored": len(ok), "failed": len(recs) - len(ok)}
+               "mondrian": a.mondrian,
+               "min_calibration_items_per_group": need,
+               "api_calls": calls, "items": len(recs), "scored": len(ok),
+               "failed": len(recs) - len(ok),
+               "ballot_sizes": dict(sorted(Counter(ballot_size(r) for r in ok).items())),
+               "mean_enumerated": (round(sum(r["n_enumerated"] for r in ok) / len(ok), 3)
+                                   if ok else None)}
+    for mode in ["none", "bucket", "size"]:
+        summary[f"result__mondrian_{mode}"] = evaluate(mode)
+    head = summary[f"result__mondrian_{a.mondrian}"]
+    for k in ["sensitivity", "specificity", "balanced_accuracy",
+              "asked_on_ambiguous", "asked_on_clear", "true_option_covered"]:
+        if k in head:
+            summary[k] = head[k]
     if A and C:
-        se = sum(asks(r) for r in A) / len(A)
-        sp = sum(not asks(r) for r in C) / len(C)
-        cov = [1 - x for x in (true_nonconformity(r, a.temperature) for r in ok) if x is not None]
-        summary.update({
-            "asked_on_ambiguous": f"{sum(asks(r) for r in A)}/{len(A)}",
-            "asked_on_clear": f"{sum(asks(r) for r in C)}/{len(C)}",
-            "sensitivity": round(se, 4), "specificity": round(sp, 4),
-            "balanced_accuracy": round((se + sp) / 2, 4),
-            "true_option_covered": round(sum(
-                1 for r in ok
-                if (t := options_matching_intent(r["options"], r.get("user_intent")))
-                and any((r["none_letter"] if x == "E" and x not in r["probs"] else x)
-                        in pred_set(r, thr, a.temperature) for x in t)) / len(ok), 4),
-            "set_size_ambiguous": dict(sorted(Counter(
-                len(pred_set(r, thr, a.temperature)) for r in A).items())),
-            "set_size_clear": dict(sorted(Counter(
-                len(pred_set(r, thr, a.temperature)) for r in C).items())),
-            "mean_enumerated": round(sum(r["n_enumerated"] for r in ok) / len(ok), 3)})
         byt = {}
-        for s in sorted({r.get("ambik_type") for r in A if r.get("ambik_type")}):
-            g = [r for r in A if r.get("ambik_type") == s]
-            byt[s] = f"{sum(asks(r) for r in g)}/{len(g)}"
+        thr, _, _ = thresholds(a.mondrian)
+        pk = lambda r: thr.get(group_of(r, a.mondrian), thr["__pooled__"])
+        def asks_h(r):
+            st = pred_set(r, pk(r), a.temperature)
+            return len(st) != 1 or (a.ask_on_none and r["none_letter"] in st)
+        for sname in sorted({r.get("ambik_type") for r in A if r.get("ambik_type")}):
+            g = [r for r in A if r.get("ambik_type") == sname]
+            byt[sname] = f"{sum(asks_h(r) for r in g)}/{len(g)}"
         if byt:
             summary["ask_rate_by_ambik_type"] = byt
     p = RESULTS / f"{tag}__summary.json"
