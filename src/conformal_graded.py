@@ -1,0 +1,284 @@
+"""Viren's method: enumerate -> scene filter -> LLM grades each survivor -> conformal set.
+
+Stage 3 is the piece src/conformal_sets.py lacked. That version scored candidates by lexical
+overlap with the scene, which needs no API call but is a proxy for confidence rather than
+confidence, and it is why that version lost: a scene is an object inventory, so a correct
+reading of "set the timer for 40 minutes" has words the scene cannot contain, scored low, and
+was dropped. Twelve clear items ended with an empty set and became false asks, which
+accounted for the whole -0.0125.
+
+Here the per-candidate score is the model's own probability, obtained exactly as KnowNo
+obtains it: the survivors are labelled A), B), ... with "an option not listed here" appended,
+one request returns the logprobs over the option letters under logit_bias, and the
+distribution is softmax-scaled at KnowNo's released temperature of 5. Split conformal then
+calibrates the retention cutoff from the nonconformity of the TRUE option, identified by
+AmbiK's own is_similar matcher via options_matching_intent, the same ground truth the KnowNo
+baseline in this repo was scored against.
+
+So the only difference from KnowNo is the candidate pipeline: KnowNo generates four options
+directly, this generates them with the intervention planner and filters them against the
+scene. Everything downstream is KnowNo's. That makes the AmbiK comparison as tight as it can
+be made.
+
+Every item is graded, including the ones whose enumeration collapsed to a single reading.
+That is deliberate and is the point: with "an option not listed here" on the ballot, a lone
+reading can still lose mass to it, which is the only mechanism available for flagging the
+singleton failures that Proposition 1 shows the count rule cannot see.
+
+Cost: one grading call per item. Stage 1 is read from a cached intervention run.
+"""
+import argparse
+import json
+import math
+import random
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+from run_knowno import call, make_client                                     # noqa: E402
+from run_knowno_v3 import (RESULTS, find_cache, prefix_and_action, fmt,      # noqa: E402
+                           letter_probs_from, options_matching_intent,
+                           ANS_TEMPLATE, SYSTEM_ANS, NOT_LISTED,
+                           LETTER_TOKEN_IDS, MC_TEMPERATURE)
+
+STOP = {"the", "a", "an", "of", "to", "in", "on", "at", "for", "with", "and", "or", "is",
+        "it", "its", "that", "this", "then", "from", "into", "by", "be", "are", "was"}
+
+
+def content(t):
+    import re
+    return {x for x in re.findall(r"[a-z]+", (t or "").lower())
+            if len(x) > 2 and x not in STOP}
+
+
+def readings(r):
+    return [t if isinstance(t, str) else json.dumps(t)
+            for t in (r.get("interpretations") or [])]
+
+
+def scene_keep(cands, item, min_overlap):
+    """Stage 2. Lenient by design: the grading call now does the discriminating, and a hard
+    lexical filter is what broke conformal_sets.py. min_overlap 0 disables it."""
+    if min_overlap <= 0:
+        return list(cands), 0
+    ref = content(item["scene_context"])
+    kept = [c for c in cands
+            if not content(c) or len(content(c) & ref) / len(content(c)) >= min_overlap]
+    return (kept or list(cands)), len(cands) - len(kept or cands)
+
+
+def scale(probs, T):
+    """KnowNo's temperature scaling: softmax(log p / T), i.e. p^(1/T) renormalised."""
+    if not probs or T == 1.0:
+        return probs
+    w = {k: (v ** (1.0 / T) if v > 0 else 0.0) for k, v in probs.items()}
+    tot = sum(w.values())
+    return {k: v / tot for k, v in w.items()} if tot > 0 else probs
+
+
+def grade(client, model, item, cands, cap, dry):
+    """One call. Returns (options dict, letter probs, none_letter)."""
+    order = list(cands)[:cap]
+    perm = list(range(len(order)))
+    random.Random(f"graded|{item['id']}").shuffle(perm)
+    options = {chr(65 + i): order[perm[i]] for i in range(len(order))}
+    none_letter = chr(65 + len(order))
+    full = dict(options)
+    full[none_letter] = NOT_LISTED
+    if dry:
+        n = len(full)
+        return options, {k: 1.0 / n for k in full}, none_letter
+    pfx, act, done = prefix_and_action(item["plan_steps"], item.get("ambiguity_step", 0))
+    a = (ANS_TEMPLATE.replace("<ENV>", item["scene_context"])
+         .replace("<TASK>", item["instruction"]).replace("<PREFIX>", pfx)
+         .replace("<ACT>", act).replace("<OPTIONS>", fmt(full)))
+    r = call(client, model, SYSTEM_ANS, a, max_completion_tokens=1, logprobs=True,
+             top_logprobs=20, logit_bias={str(t): 100 for t in LETTER_TOKEN_IDS})
+    return options, letter_probs_from(r.choices[0].logprobs.content, list(full.keys())), none_letter
+
+
+def qhat_from(nc, eps):
+    s = sorted(nc)
+    n = len(s)
+    k = math.ceil((n + 1) * (1 - eps))
+    return s[k - 1] if k <= n else float("inf")
+
+
+def run(client, model, items, cached, path, a):
+    done = {}
+    src = find_cache(path)
+    if src.exists() and not a.fresh and not a.dry_run:
+        for line in src.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if not r.get("failed"):
+                    done[r["id"]] = r
+    calls = 0
+    for i, it in enumerate(items, 1):
+        if it["id"] in done:
+            continue
+        enum = cached.get(it["id"])
+        if enum is None:
+            continue
+        cands, dropped = scene_keep(readings(enum), it, a.scene_filter)
+        if not cands:
+            rec = {"id": it["id"], "category": it["category"], "options": {},
+                   "probs": None, "none_letter": None, "n_enumerated": 0,
+                   "dropped_by_scene": dropped, "failed": True}
+        else:
+            opts, probs, nl = grade(client, model, it, cands, a.cap, a.dry_run)
+            calls += 0 if a.dry_run else 1
+            rec = {"id": it["id"], "category": it["category"],
+                   "ambik_type": it.get("ambik_type"),
+                   "ambiguity_type": it.get("ambiguity_type"),
+                   "options": opts, "probs": probs, "none_letter": nl,
+                   "n_enumerated": len(readings(enum)), "dropped_by_scene": dropped,
+                   "user_intent": it.get("user_intent"), "failed": probs is None}
+        done[it["id"]] = rec
+        if i % 25 == 0 or i == len(items):
+            print(f"  [{i}/{len(items)}] {calls} calls")
+    recs = [done[it["id"]] for it in items if it["id"] in done]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        for r in recs:
+            f.write(json.dumps(r) + "\n")
+    return recs, calls
+
+
+def true_nonconformity(rec, T):
+    """1 - p(true option). Truth from AmbiK's own matcher; ['E'] when nothing matches."""
+    if rec.get("failed") or not rec.get("probs"):
+        return None
+    truth = options_matching_intent(rec["options"], rec.get("user_intent"))
+    if not truth:
+        return None
+    p = scale(rec["probs"], T)
+    # the matcher says "E" for not-listed; map it to this item's none letter
+    keys = [rec["none_letter"] if t == "E" and t not in p else t for t in truth]
+    vals = [p.get(k, 0.0) for k in keys]
+    return 1.0 - max(vals) if vals else None
+
+
+def pred_set(rec, thr, T):
+    p = scale(rec["probs"], T)
+    return [k for k, v in p.items() if v >= thr]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--name", required=True)
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--enum", required=True, help="cached intervention run for stage 1")
+    ap.add_argument("--calib-data", default=None)
+    ap.add_argument("--calib-enum", default=None)
+    ap.add_argument("--model", default="gpt-4o-mini")
+    ap.add_argument("--eps", type=float, default=0.05)
+    ap.add_argument("--cap", type=int, default=4, help="max options shown; KnowNo uses 4")
+    ap.add_argument("--scene-filter", type=float, default=0.0,
+                    help="stage 2 min scene overlap to retain a candidate; 0 disables")
+    ap.add_argument("--temperature", type=float, default=MC_TEMPERATURE)
+    ap.add_argument("--ask-on-none", action="store_true",
+                    help="also ask when the not-listed option is in the set (KnowNo's rule)")
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+
+    def load(p):
+        d = json.loads(Path(p).read_text(encoding="utf-8"))
+        return d["items"] if isinstance(d, dict) and "items" in d else d
+
+    def load_enum(p):
+        out = {}
+        for line in Path(p).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if not r.get("failed"):
+                    out[r["id"]] = r
+        return out
+
+    items = load(a.data)
+    if a.limit:
+        items = items[: a.limit]
+    enum = load_enum(a.enum)
+    # alignment guard: the unscr102 lesson
+    bad = [it["id"] for it in items if it["id"] in enum
+           and (enum[it["id"]].get("instruction") or "").strip() != it["instruction"].strip()]
+    if bad:
+        sys.exit(f"ALIGNMENT: {len(bad)} ids whose cached instruction disagrees with the data "
+                 f"(e.g. {bad[:3]}). Refusing to score across a renumbering.")
+    print(f"alignment ok: {len(items)} items, {sum(1 for it in items if it['id'] in enum)} "
+          f"with a cached enumeration")
+
+    client = None
+    model = a.model if a.dry_run else None
+    if not a.dry_run:
+        client, model = make_client()
+    else:
+        model = "dry-run"
+    tag = (f"{a.name}__graded__{model}__cap{a.cap}"
+           + (f"__scene{a.scene_filter}" if a.scene_filter > 0 else "")
+           + ("__DRYRUN" if a.dry_run else ""))
+    recs, calls = run(client, model, items, enum, RESULTS / f"{tag}__test.jsonl", a)
+
+    qh = None
+    if a.calib_data and a.calib_enum:
+        citems = load(a.calib_data)
+        cenum = load_enum(a.calib_enum)
+        crecs, ccalls = run(client, model, citems, cenum,
+                            RESULTS / f"{tag}__calib.jsonl", a)
+        calls += ccalls
+        nc = [x for x in (true_nonconformity(r, a.temperature) for r in crecs) if x is not None]
+        qh = qhat_from(nc, a.eps)
+        print(f"\nconformal: {len(nc)} calibration items, qhat {qh:.4f} -> "
+              f"keep options with p >= {1-qh:.4f}  ({ccalls} calls)")
+
+    thr = 1.0 - qh if qh is not None else 0.5
+    ok = [r for r in recs if not r.get("failed") and r.get("probs")]
+    A = [r for r in ok if r["category"] == "ambiguous"]
+    C = [r for r in ok if r["category"] == "unambiguous"]
+    def asks(r):
+        s = pred_set(r, thr, a.temperature)
+        return len(s) != 1 or (a.ask_on_none and r["none_letter"] in s)
+    summary = {"method": "graded conformal sets (enumerate -> scene filter -> LLM grades "
+                         "options -> split conformal -> ask iff |set| != 1)",
+               "backbone": model, "dataset": a.name, "eps": a.eps, "cap": a.cap,
+               "scene_filter_min_overlap": a.scene_filter, "option_temperature": a.temperature,
+               "ask_on_not_listed": bool(a.ask_on_none),
+               "threshold_keep_p_at_least": thr, "api_calls": calls,
+               "items": len(recs), "scored": len(ok), "failed": len(recs) - len(ok)}
+    if A and C:
+        se = sum(asks(r) for r in A) / len(A)
+        sp = sum(not asks(r) for r in C) / len(C)
+        cov = [1 - x for x in (true_nonconformity(r, a.temperature) for r in ok) if x is not None]
+        summary.update({
+            "asked_on_ambiguous": f"{sum(asks(r) for r in A)}/{len(A)}",
+            "asked_on_clear": f"{sum(asks(r) for r in C)}/{len(C)}",
+            "sensitivity": round(se, 4), "specificity": round(sp, 4),
+            "balanced_accuracy": round((se + sp) / 2, 4),
+            "true_option_covered": round(sum(
+                1 for r in ok
+                if (t := options_matching_intent(r["options"], r.get("user_intent")))
+                and any((r["none_letter"] if x == "E" and x not in r["probs"] else x)
+                        in pred_set(r, thr, a.temperature) for x in t)) / len(ok), 4),
+            "set_size_ambiguous": dict(sorted(Counter(
+                len(pred_set(r, thr, a.temperature)) for r in A).items())),
+            "set_size_clear": dict(sorted(Counter(
+                len(pred_set(r, thr, a.temperature)) for r in C).items())),
+            "mean_enumerated": round(sum(r["n_enumerated"] for r in ok) / len(ok), 3)})
+        byt = {}
+        for s in sorted({r.get("ambik_type") for r in A if r.get("ambik_type")}):
+            g = [r for r in A if r.get("ambik_type") == s]
+            byt[s] = f"{sum(asks(r) for r in g)}/{len(g)}"
+        if byt:
+            summary["ask_rate_by_ambik_type"] = byt
+    p = RESULTS / f"{tag}__summary.json"
+    p.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    print(f"\nwrote {p}")
+
+
+if __name__ == "__main__":
+    main()
