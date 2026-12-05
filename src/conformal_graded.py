@@ -87,6 +87,60 @@ def content(t):
             if len(x) > 2 and x not in STOP}
 
 
+NUM_WORDS = {"twelve": "12", "dozen": "12", "eleven": "11", "ten": "10", "nine": "9",
+             "eight": "8", "seven": "7", "six": "6", "five": "5", "four": "4", "three": "3",
+             "two": "2", "one": "1", "forty": "40", "thirty": "30", "twenty": "20",
+             "fifteen": "15"}
+
+
+def _iwords(t):
+    return [w for w in re.findall(r"[a-z0-9.]+", (t or "").lower()) if w not in STOP]
+
+
+def _present(w, target):
+    if w in target:
+        return True
+    n = NUM_WORDS.get(w)
+    if n and n in target:
+        return True
+    for a, b in NUM_WORDS.items():
+        if w == b and a in target:
+            return True
+    return len(w) > 4 and w[:-1] in target          # light morphology, "rinse" ~ "rinsed"
+
+
+def phrase_matching_intent(options, user_intent, frac=0.9):
+    """Truth matcher for OUR dataset's user_intent format. Returns ['E'] if nothing matches.
+
+    AmbiK's is_similar requires the whole intent phrase as a substring with a leading space.
+    That suits AmbiK's short keywords ("strawberry") and fails on our long object phrases:
+    intent "bag of dried lentils in the cupboard" against the reading "take the bag of dried
+    lentils FROM the cupboard" is a miss, as is "twelve|12" against "the dozen eggs". This
+    requires most of the intent's content words to appear as substrings instead, with number
+    words mapped and one character of suffix tolerance.
+
+    Validated against is_similar on the cached enumerations, which is why it is a flag rather
+    than a replacement:
+      our_504 test_444  off-ballot 0.500 -> 0.389, 0 matches lost, 98 newly matched
+      our_504 calib_60  off-ballot 0.467 -> 0.350, 0 matches lost, 14 newly matched
+      AmbiK   test200   off-ballot 0.460 -> 0.354, 6 matches LOST
+      AmbiK   calib100  off-ballot 0.271 -> 0.281, 5 matches LOST
+    So it is a pure addition on our data and a regression on AmbiK. AmbiK keeps is_similar,
+    its own ground truth, so the KnowNo comparison is untouched. Threshold-insensitive on our
+    data: frac 0.75, 0.85 and 1.0 all give 0.389 on test_444.
+    """
+    def ok(v, alt):
+        ws = _iwords(alt)
+        return bool(ws) and sum(_present(w, v.lower()) for w in ws) / len(ws) >= frac
+    hit = [kk for kk, v in options.items()
+           if any(ok(v, alt) for alt in str(user_intent or "").split("|"))]
+    return hit or ["E"]
+
+
+TRUTH_MATCHERS = {"ambik": options_matching_intent, "phrase": phrase_matching_intent}
+TRUTH = options_matching_intent          # set from --truth-matcher in main()
+
+
 def readings(r):
     return [t if isinstance(t, str) else json.dumps(t)
             for t in (r.get("interpretations") or [])]
@@ -289,6 +343,11 @@ def main():
                          "readings, and cut clear items harder, since mean grounding is 0.779 "
                          "on ambiguous candidates against 0.522 on clear ones.")
     ap.add_argument("--temperature", type=float, default=MC_TEMPERATURE)
+    ap.add_argument("--truth-matcher", choices=["ambik", "phrase"], default="ambik",
+                    help="how the true option is identified during calibration. 'ambik' is "
+                         "AmbiK's own is_similar, correct for AmbiK and for any comparison "
+                         "with the KnowNo baseline. 'phrase' suits our_504's long object "
+                         "phrases; see phrase_matching_intent for the validation.")
     ap.add_argument("--mondrian", choices=["none", "bucket", "size"], default="bucket",
                     help="group-conditional calibration. Groups are ballot size, which is "
                          "observable at test time unlike the gold label. 'bucket' is 2 vs 3+, "
@@ -328,6 +387,9 @@ def main():
                  f"(e.g. {bad[:3]}). Refusing to score across a renumbering.")
     print(f"alignment ok: {len(items)} items, {sum(1 for it in items if it['id'] in enum)} "
           f"with a cached enumeration")
+
+    global TRUTH
+    TRUTH = TRUTH_MATCHERS[a.truth_matcher]
 
     client = None
     if not a.dry_run:
@@ -407,7 +469,7 @@ def main():
                         "balanced_accuracy": round((se + sp) / 2, 4)})
             cov, per = 0, {}
             for r in ok:
-                t = options_matching_intent(r["options"], r.get("user_intent"))
+                t = TRUTH(r["options"], r.get("user_intent"))
                 if not t:
                     continue
                 st = pred_set(r, pick(r), a.temperature)
@@ -432,7 +494,7 @@ def main():
                "scene_filter_min_overlap": a.scene_filter,
                "option_temperature": a.temperature,
                "ask_on_not_listed": bool(a.ask_on_none),
-               "mondrian": a.mondrian,
+               "mondrian": a.mondrian, "truth_matcher": a.truth_matcher,
                "min_calibration_items_per_group": need,
                "api_calls": calls, "items": len(recs), "scored": len(ok),
                "failed": len(recs) - len(ok),
