@@ -124,6 +124,9 @@ dev = lambda r: abs(count(r) - 1)
 asym = lambda r: float("inf") if count(r) == 0 else count(r) - 1
 
 SCORES = {"asym": asym, "dev": dev, "count": count}
+LABEL = {"asym": "(count-1, zero always asks)", "dev": "(|count - 1|)",
+         "count": "(raw count)"}
+
 stem = lambda i: i[6:] if i.startswith("unamb_") else i[4:]
 
 
@@ -168,8 +171,7 @@ def repeats_table(cfg, items, score=dev, score_name="dev"):
     calC = [r for r in cal if r["category"] == "unambiguous"]
     cnts = sorted(score(r) for r in calC)
     raw = sorted(count(r) for r in calC)
-    print(f"nonconformity: {score_name}"
-          + ("  (|count - 1|)" if score_name == "dev" else "  (raw count)"))
+    print(f"nonconformity: {score_name}  {LABEL.get(score_name, '')}")
     print(f"calibration clear half: n={len(calC)}  median {st.median(cnts)}  max {max(cnts)}")
     print(f"  scores {cnts}")
     print(f"  counts {raw}\n")
@@ -279,8 +281,7 @@ def main():
     # "ask iff count > qhat" executes on zero-reading items and scores +0.0011 over the
     # shipped rule on the 5 of 888 test items with a zero count. Bind the score here.
     score = SCORES[a.score]
-    print(f"nonconformity: {a.score}"
-          + ("  (|count - 1|)" if a.score == "dev" else "  (raw count)"))
+    print(f"nonconformity: {a.score}  {LABEL.get(a.score, '')}")
     cal, tst = load_jsonl(ROOT / cfg["cal_run"]), load_jsonl(ROOT / cfg["tst_run"][0])
 
     A = [r for r in tst if r["category"] == "ambiguous"]
