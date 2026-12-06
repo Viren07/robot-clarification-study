@@ -235,6 +235,14 @@ def main():
     if a.dataset != "ours":
         repeats_table(cfg, items, SCORES[a.score], a.score)
         return
+    # The ours path called count() directly in the conformal and Mondrian sections, so
+    # --score was ignored here exactly as it was in repeats_table (fixed in 711c67c).
+    # With raw counts this path reports the SPURIOUS variant documented in 8859063:
+    # "ask iff count > qhat" executes on zero-reading items and scores +0.0011 over the
+    # shipped rule on the 5 of 888 test items with a zero count. Bind the score here.
+    score = SCORES[a.score]
+    print(f"nonconformity: {a.score}"
+          + ("  (|count - 1|)" if a.score == "dev" else "  (raw count)"))
     cal, tst = load_jsonl(ROOT / cfg["cal_run"]), load_jsonl(ROOT / cfg["tst_run"][0])
 
     A = [r for r in tst if r["category"] == "ambiguous"]
@@ -268,9 +276,9 @@ def main():
     print(f"{'eps':>7}{'qhat':>7}{'target':>9}{'actual FA':>11}{'holds':>7}"
           f"{'sens':>8}{'spec':>8}{'bal':>9}")
     for eps in [0.05, 0.10, 0.1374, 0.15, 0.20, 0.30, 0.40]:
-        q = qhat([count(r) for r in calC], eps)
-        se = sum(count(r) > q for r in A) / len(A)
-        fa = sum(count(r) > q for r in C) / len(C)
+        q = qhat([score(r) for r in calC], eps)
+        se = sum(score(r) > q for r in A) / len(A)
+        fa = sum(score(r) > q for r in C) / len(C)
         print(f"{eps:>7.3f}{q:>7}{eps:>9.3f}{fa:>11.4f}{'yes' if fa <= eps else 'NO':>7}"
               f"{se:>8.4f}{1-fa:>8.4f}{0.5*(se+1-fa):>9.4f}")
     hse = sum(bool(r["asked"]) for r in A) / len(A)
@@ -297,15 +305,15 @@ def main():
     eps = 0.20
     gs = {}
     for r in calC:
-        gs.setdefault(group(r), []).append(count(r))
-    glob = qhat([count(r) for r in calC], eps)
+        gs.setdefault(group(r), []).append(score(r))
+    glob = qhat([score(r) for r in calC], eps)
 
     def gq(r, min_n=5):
         v = gs.get(group(r), [])
         return qhat(v, eps) if len(v) >= min_n else glob
 
-    se = sum(count(r) > gq(r) for r in A) / len(A)
-    fa = sum(count(r) > gq(r) for r in C) / len(C)
+    se = sum(score(r) > gq(r) for r in A) / len(A)
+    fa = sum(score(r) > gq(r) for r in C) / len(C)
     print(f"  groups in calibration: {len(gs)}, with >=5 items: "
           f"{sum(1 for v in gs.values() if len(v) >= 5)}")
     print(f"  eps {eps:.2f}   sens {se:.4f}  spec {1-fa:.4f}  bal {0.5*(se+1-fa):.4f}")
