@@ -203,6 +203,13 @@ _PROB_PARAMS = ("logprobs", "top_logprobs", "logit_bias")
 # summary json so the paper reports them rather than hiding them.
 DEVIATIONS = set()
 
+# The API echoes the snapshot it actually served in response.model, e.g.
+# "gpt-6-luna-2026-09-22" for the alias "gpt-6-luna". We never recorded it, so no run
+# in this repo is attributable to a specific snapshot. Aliases get repointed, so for a
+# paper that is a reproducibility hole. call() records it here and runners copy it into
+# their output.
+RESOLVED_MODEL = {}
+
 
 def sampling_support(model):
     """Return (reasoning_effort_to_send, temperature_is_accepted).
@@ -247,9 +254,13 @@ def call(client, model, system, user, retries=6, **kw):
     for attempt in range(retries):
         try:
             extra = {"temperature": 0.0} if send_temp else {}
-            return client.chat.completions.create(
+            r = client.chat.completions.create(
                 model=model, **extra,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}], **kw)
+            got = getattr(r, "model", None)
+            if got:
+                RESOLVED_MODEL[model] = got
+            return r
         except Exception as e:
             msg = str(e)
             # Published reports disagree on whether Sol and Luna really accept

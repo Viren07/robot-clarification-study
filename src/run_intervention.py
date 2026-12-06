@@ -37,7 +37,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from run_knowno import auroc, call, make_client
+from run_knowno import auroc, call, make_client, DEVIATIONS, RESOLVED_MODEL
 from run_knowno_v3 import RESULTS, find_cache, load, prefix_and_action, wilson
 from run_binary_nohelp import summarize
 
@@ -366,6 +366,7 @@ def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="ful
                         '"action": "execute"}')
         else:
             extra = {"reasoning_effort": effort} if effort else {}
+            extra["max_completion_tokens"] = 4096
             resp = call(client, model, SYSTEMS[ablate],
                         user_msg(it, scope, strip_numbers, ablate), **extra)
             raw = (resp.choices[0].message.content or "").strip()
@@ -373,7 +374,8 @@ def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="ful
         rec = {"id": it["id"], "category": it["category"],
                "ambiguity_type": it.get("ambiguity_type"), "ambik_type": it.get("ambik_type"),
                "should_ask": it.get("ambik_should_ask"), "instruction": it["instruction"],
-               "model": model, "scope": scope, "ablate": ablate, "raw": raw,
+               "model": model, "model_resolved": RESOLVED_MODEL.get(model),
+               "reasoning_effort": effort, "scope": scope, "ablate": ablate, "raw": raw,
                "failed": p is None}
         if p is None:
             rec.update({"asked": None, "num_interpretations": None, "n_listed": None,
@@ -452,6 +454,9 @@ def main():
     out["scope"] = a.scope
     out["stripped_leading_step_numbers"] = bool(a.strip_step_numbers)
     out["reasoning_effort"] = a.effort
+    out["model_resolved"] = RESOLVED_MODEL.get(a.model)
+    if DEVIATIONS:
+        out["API_DEVIATIONS"] = sorted(DEVIATIONS)
     out["ablation"] = a.ablate
     if a.ablate != "full":
         out["ablation_note"] = {
