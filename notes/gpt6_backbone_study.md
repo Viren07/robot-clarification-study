@@ -8,16 +8,51 @@ could ever be run). Temperature 0, deterministic, single pass.
 
 ## Headline
 
-The backbone upgrade produces **no accuracy gain on either dataset**. Both comparisons are
-statistical ties. Its value was diagnostic: it exposed three defects in our own work, one of
-which invalidated a claim already committed.
+**Best configuration: `gpt-6-luna` + the `fixtures` arm, our_504 = 0.7297, false-ask 0.0833,
+bound holds at eps 0.20 with q-hat 0.**
+
+Balanced accuracy against `gpt-4o-mini` + full (0.7140) is +0.0157 at p = 0.2852: a tie. The
+false-ask rate is where the backbone pays, dropping 0.1374 to 0.0833, a **39.3% relative
+reduction at McNemar p = 0.00877**, with no significant sensitivity cost (-0.0225, p = 0.2820).
+For a planner that interrupts a person, that is the axis that matters.
+
+The `fixtures` repair is itself significant on Luna: +0.0339, CI [+0.0111, +0.0570], p = 0.0054.
+
+### Correction to an earlier claim in this file
+
+An earlier revision stated that a stronger backbone *widens* the method's blindness on
+sequential and preconditional ambiguity. That was wrong: it was the zero-enumeration prompt
+defect, not a backbone property.
+
+| | P(1\|amb) | P(1\|clr) | bal |
+|---|---|---|---|
+| sequential, 4o full | 0.8514 | 0.8514 | 0.5000 |
+| sequential, luna full | 0.9324 | **0.8108** | 0.4392 |
+| sequential, luna fixtures | 0.9189 | 0.9324 | 0.5068 |
+| preconditional, 4o full | 0.7027 | 0.8649 | 0.5811 |
+| preconditional, luna full | 0.9324 | **0.6486** | 0.3581 |
+| preconditional, luna fixtures | 0.9054 | 0.9459 | 0.5203 |
+
+The below-chance figures came from `P(1|clr)` collapsing, not from worse detection. With the
+prompt repaired both backbones sit at chance. The correct limitation: **enumeration is blind to
+ordering and precondition ambiguity on both backbones equally**, with `P(1|amb)` at 0.85 to 0.92
+throughout. The backbone does not touch it.
+
+What is robust is the substitution side: instrumental 0.8378 to 0.9122, spatial 0.8986 to
+0.9797, referential 0.8986 to 0.9257, consistent across the prompt change.
 
 ## our_504, the primary result
 
-| | q̂ | bal | sens | spec | FA | bound |
-|---|---|---|---|---|---|---|
-| `gpt-4o-mini`, full | 0 | **0.7140** | 0.5653 | 0.8626 | 0.1374 | holds |
-| `gpt-6-luna`, full | 0 | 0.6959 | 0.5383 | 0.8536 | 0.1464 | holds |
+| | q̂ | bal | sens | spec | FA | bound | false asks: zero / over |
+|---|---|---|---|---|---|---|---|
+| `gpt-4o-mini`, full | 0 | 0.7140 | 0.5653 | 0.8626 | 0.1374 | holds | 3 / 58 |
+| `gpt-6-luna`, full | 0 | 0.6959 | 0.5383 | 0.8536 | 0.1464 | holds | 48 / 17 |
+| **`gpt-6-luna`, fixtures** | 0 | **0.7297** | 0.5428 | **0.9167** | **0.0833** | holds | **2 / 35** |
+
+The three configurations fail differently on clear items. `gpt-4o-mini` over-enumerates (58
+items); Luna under-enumerates to zero under the base prompt (48 items) but over-enumerates on
+only 17, three times fewer. The `fixtures` arm removes the zero failure without importing
+`gpt-4o-mini`'s over-enumeration, which is why it wins on specificity.
 
 Paired on 888 items: delta **−0.0180**, 95% CI [−0.0467, +0.0104], McNemar 76 / 92,
 p = 0.2471. A tie, point estimate slightly against the newer model.
