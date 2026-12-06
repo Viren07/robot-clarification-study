@@ -234,6 +234,15 @@ def call(client, model, system, user, retries=6, **kw):
     if effort:
         kw.setdefault("reasoning_effort", effort)
     send_temp = temp_ok
+    # On the GPT-6 family temperature exists only at effort "none". If the caller
+    # raised the effort deliberately (to stop running a reasoning model with its
+    # reasoning off), temperature goes away with it and the run becomes
+    # non-deterministic. That is a real cost: such a run needs repeats, not one pass.
+    if model.startswith("gpt-6") and kw.get("reasoning_effort") != "none":
+        if send_temp:
+            DEVIATIONS.add(f"{model}: effort={kw.get('reasoning_effort')!r}, "
+                           f"no temperature control, runs are non-deterministic")
+        send_temp = False
 
     for attempt in range(retries):
         try:

@@ -308,7 +308,8 @@ def decide(p):
     return by_count, by_count
 
 
-def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="full"):
+def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="full",
+        effort=None):
     done = {}
     src = find_cache(path)
     if src.exists() and not dry:
@@ -328,8 +329,9 @@ def run(client, model, items, path, scope, dry, strip_numbers=False, ablate="ful
                    else '{"interpretations": ["a"], "num_interpretations": 1, '
                         '"action": "execute"}')
         else:
+            extra = {"reasoning_effort": effort} if effort else {}
             resp = call(client, model, SYSTEMS[ablate],
-                        user_msg(it, scope, strip_numbers, ablate))
+                        user_msg(it, scope, strip_numbers, ablate), **extra)
             raw = (resp.choices[0].message.content or "").strip()
         p = parse(raw, ablate)
         rec = {"id": it["id"], "category": it["category"],
@@ -376,6 +378,13 @@ def main():
                          "groundability constraint, the scene, or the enumeration itself. "
                          "enumfix is not an ablation: it ADDS the rules that stop the model "
                          "enumerating over slots the instruction already closed.")
+    ap.add_argument("--effort", default=None,
+                    choices=["none", "low", "medium", "high"],
+                    help="reasoning_effort, GPT-6 family only. Our planner needs no "
+                         "logprobs, so it has no reason to run at 'none' except to "
+                         "match the logprob baselines. Above 'none' the API drops "
+                         "temperature, so those runs are non-deterministic and need "
+                         "repeats. Ignored on pre-GPT-6 models.")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -390,12 +399,14 @@ def main():
                   f"{a.model!r} (the backbone the published baselines used)")
     tag = (f"{a.name}__intervention__{a.model}__scope-{a.scope}"
            + ("__DRYRUN" if a.dry_run else ""))
+    if a.effort:
+        tag += f"__effort-{a.effort}"
     if a.ablate != "full":
         tag += f"__abl-{a.ablate}"
     if a.strip_step_numbers:
         tag += "__stripnum"
     recs = run(client, a.model, items, RESULTS / f"{tag}__test.jsonl", a.scope, a.dry_run,
-               a.strip_step_numbers, a.ablate)
+               a.strip_step_numbers, a.ablate, a.effort)
 
     unit = "one plan step" if a.scope == "step" else "the whole instruction"
     out = summarize(recs, f"intervention / interpretation enumeration (ours), scope={a.scope}",
@@ -404,6 +415,7 @@ def main():
     out["dataset"] = a.name
     out["scope"] = a.scope
     out["stripped_leading_step_numbers"] = bool(a.strip_step_numbers)
+    out["reasoning_effort"] = a.effort
     out["ablation"] = a.ablate
     if a.ablate != "full":
         out["ablation_note"] = {
