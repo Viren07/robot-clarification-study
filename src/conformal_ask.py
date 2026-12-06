@@ -77,6 +77,21 @@ DEFAULTS = {
 }
 
 count = lambda r: r.get("num_interpretations") or 0
+
+# NONCONFORMITY. The shipped ask rule is "ask unless exactly one reading is groundable", so
+# the score must be the distance of the count from one. Then "ask iff score > qhat" with
+# qhat = 0 IS that rule, not a variant of it.
+#
+# Scoring the raw count instead certifies "ask iff count > qhat", which executes when the
+# planner found ZERO readings, i.e. when it could not parse the step at all. That is both the
+# wrong rule and the less safe one, and it is why an earlier version of this file reported a
+# spurious +0.0011 over the heuristic: the two rules differed on exactly the 5 of 888 items
+# with a zero count, where clear items happened to outnumber ambiguous ones by one.
+#
+# With |count - 1|, eps = 0.20 gives qhat = 0 on our_504 (51 of 60 clear calibration items
+# score zero) so the bound is free, and qhat = 1 on AmbiK (33 of 50) so it costs 0.0433.
+dev = lambda r: abs(count(r) - 1)
+SCORES = {"dev": dev, "count": count}
 stem = lambda i: i[6:] if i.startswith("unamb_") else i[4:]
 
 
@@ -149,6 +164,14 @@ def repeats_table(cfg, items):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=sorted(DEFAULTS), default="ours")
+    ap.add_argument("--score", choices=sorted(SCORES), default="dev",
+                    help="nonconformity. 'dev' is |count-1|, which makes the shipped rule "
+                         "itself certifiable. 'count' is the raw count, kept for the ablation.")
+    ap.add_argument("--eps", type=float, default=0.20,
+                    help="risk level, fixed in advance as conformal requires. 0.20 is an 80%% "
+                         "bound, the level KnowNo targets. One value for every dataset: "
+                         "deriving eps per dataset from its calibration counts would be "
+                         "choosing the risk after seeing the data.")
     a = ap.parse_args()
     cfg = DEFAULTS[a.dataset]
     items = load_items(ROOT / cfg["cal_data"]) | load_items(ROOT / cfg["tst_data"])
