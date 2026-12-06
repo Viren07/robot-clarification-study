@@ -121,14 +121,26 @@ def assert_aligned(run, D, label):
                  f"with the data (e.g. {bad[:3]}). Refusing to score across a renumbering.")
 
 
-def repeats_table(cfg, items):
-    """Conformal ask rule across however many cached test repeats the dataset has."""
+def repeats_table(cfg, items, score=dev, score_name="dev"):
+    """Conformal ask rule across however many cached test repeats the dataset has.
+
+    score is the nonconformity. This used to call count() directly, so --score was
+    silently ignored here, on the one path where the AmbiK figures are produced. It
+    went unnoticed because raw-count qhat=2 and dev qhat=1 define the SAME rule on
+    gpt-4o-mini/AmbiK (both reduce to "ask iff count >= 3"). They do not coincide in
+    general: where most clear items sit at count 1, dev gives qhat=0 and the raw count
+    gives qhat=1, and those two disagree on every zero-count item.
+    """
     cal = [r for r in load_jsonl(ROOT / cfg["cal_run"]) if not r.get("failed")]
     assert_aligned(cal, items, "calibration run")
     calC = [r for r in cal if r["category"] == "unambiguous"]
-    cnts = sorted(count(r) for r in calC)
+    cnts = sorted(score(r) for r in calC)
+    raw = sorted(count(r) for r in calC)
+    print(f"nonconformity: {score_name}"
+          + ("  (|count - 1|)" if score_name == "dev" else "  (raw count)"))
     print(f"calibration clear half: n={len(calC)}  median {st.median(cnts)}  max {max(cnts)}")
-    print(f"  counts {cnts}\n")
+    print(f"  scores {cnts}")
+    print(f"  counts {raw}\n")
     runs = []
     for rp in cfg["tst_run"]:
         R = [r for r in load_jsonl(ROOT / rp) if not r.get("failed") and r["id"] in items]
@@ -143,8 +155,8 @@ def repeats_table(cfg, items):
         for _, R in runs:
             A = [r for r in R if r["category"] == "ambiguous"]
             C = [r for r in R if r["category"] == "unambiguous"]
-            se = sum(count(r) > q for r in A) / len(A)
-            fa = sum(count(r) > q for r in C) / len(C)
+            se = sum(score(r) > q for r in A) / len(A)
+            fa = sum(score(r) > q for r in C) / len(C)
             vals.append(0.5 * (se + 1 - fa)); fas.append(fa)
         sd = st.stdev(vals) if len(vals) > 1 else 0.0
         mfa = st.mean(fas)
@@ -164,6 +176,14 @@ def repeats_table(cfg, items):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=sorted(DEFAULTS), default="ours")
+    ap.add_argument("--cal", default=None,
+                    help="override the calibration run jsonl. Use with --test to score a "
+                         "backbone or prompt the registry does not pin. Item files are "
+                         "taken from --dataset either way: the items do not change, only "
+                         "the planner output does.")
+    ap.add_argument("--test", default=None, nargs="+",
+                    help="override the test run jsonl(s). Several paths give repeats and "
+                         "an sd.")
     ap.add_argument("--score", choices=sorted(SCORES), default="dev",
                     help="nonconformity. 'dev' is |count-1|, which makes the shipped rule "
                          "itself certifiable. 'count' is the raw count, kept for the ablation.")
@@ -173,12 +193,47 @@ def main():
                          "deriving eps per dataset from its calibration counts would be "
                          "choosing the risk after seeing the data.")
     a = ap.parse_args()
-    cfg = DEFAULTS[a.dataset]
+    cfg = dict(DEFAULTS[a.dataset])
+    if bool(a.cal) != bool(a.test):
+        raise SystemExit("--cal and --test must be given together: a q-hat without its "
+                         "matching test run certifies nothing.")
+    if a.cal:
+        cfg["cal_run"], cfg["tst_run"] = a.cal, list(a.test)
+        # A q-hat calibrated under one backbone or prompt and applied under another is
+        # not a conformal guarantee. Refuse the mismatch rather than print a number.
+        def config_of(path):
+            import json as _j, re as _re
+            # reasoning_effort is not in the per-item records, only in the summary and
+            # the filename tag, so read it from the tag.
+            m = _re.search(r"__effort-([a-z]+)", str(path))
+            effort = m.group(1) if m else None
+            with open(ROOT / path, encoding="utf-8") as fh:
+                for line in fh:
+                    r = _j.loads(line)
+                    # Runs collected before --ablate existed carry no field; the arm they
+                    # ran was the default, which is full. Treat the two as the same.
+                    ab = r.get("ablate") or "full"
+                    return (r.get("model"), ab, r.get("scope"), effort)
+            raise SystemExit(f"{path} is empty")
+        want = config_of(cfg["cal_run"])
+        for t in cfg["tst_run"]:
+            got = config_of(t)
+            if got != want:
+                raise SystemExit(
+                    "calibration and test come from different configurations, so the "
+                    "guarantee would not hold:\n"
+                    f"  calibration {cfg['cal_run']}\n"
+                    f"      model={want[0]} ablate={want[1]} scope={want[2]}\n"
+                    f"  test        {t}\n"
+                    f"      model={got[0]} ablate={got[1]} scope={got[2]} "
+                    f"effort={got[3]}")
+        print(f"configuration: model={want[0]}  ablate={want[1]}  "
+              f"scope={want[2]}  effort={want[3]}")
     items = load_items(ROOT / cfg["cal_data"]) | load_items(ROOT / cfg["tst_data"])
     print(f"dataset: {a.dataset}   calibration {cfg['cal_data']}   "
           f"{len(cfg['tst_run'])} test run(s)\n")
     if a.dataset != "ours":
-        repeats_table(cfg, items)
+        repeats_table(cfg, items, SCORES[a.score], a.score)
         return
     cal, tst = load_jsonl(ROOT / cfg["cal_run"]), load_jsonl(ROOT / cfg["tst_run"][0])
 
