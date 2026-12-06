@@ -298,11 +298,21 @@ def main():
     hsp = sum(not bool(r["asked"]) for r in C) / len(C)
     print(f"\n  shipped heuristic (ask iff count != 1): bal {0.5*(hse+hsp):.4f}, "
           f"false-ask {1-hsp:.4f}")
-    print("  the heuristic's REALISED false-ask rate is 0.1374, so it satisfies the bound")
-    print("  for any eps >= 0.1374. It is NOT the conformal rule targeting 0.137: that rule")
-    print("  is qhat=2, more conservative, and scores 0.6002. Realised risk is not target risk.")
-    print("  COARSENESS: integer counts admit only qhat in {1,2} here, so the curve is a")
-    print("  step function. A continuous nonconformity score is the motivated refinement.")
+    # These lines used to carry gpt-4o-mini's numbers hardcoded, which made them wrong
+    # for any other backbone. Computed now.
+    realised = 1 - hsp
+    qr = qhat([score(r) for r in calC], realised)
+    ser = sum(score(r) > qr for r in A) / len(A)
+    far = sum(score(r) > qr for r in C) / len(C)
+    qs = sorted({qhat([score(r) for r in calC], e)
+                 for e in [0.05, 0.10, 0.15, 0.20, 0.30, 0.40]})
+    print(f"  the heuristic's REALISED false-ask rate is {realised:.4f}, so it satisfies the")
+    print(f"  bound for any eps >= {realised:.4f}. It is NOT the conformal rule TARGETING")
+    print(f"  {realised:.3f}: that rule is qhat={qr}, and scores {0.5*(ser+1-far):.4f}.")
+    print("  Realised risk is not target risk.")
+    print(f"  COARSENESS: integer scores admit only qhat in {qs} across this eps grid, so")
+    print("  the curve is a step function. A continuous nonconformity score is the")
+    print("  motivated refinement.")
 
     print("\n" + "=" * 78)
     print("MONDRIAN (group-conditional), groups = select_slots(step), test-time observable")
@@ -335,11 +345,12 @@ def main():
     for r in C:
         byg.setdefault(group(r), []).append(r)
     for g, rs in sorted(byg.items(), key=lambda kv: -len(kv[1]))[:6]:
-        f = sum(count(r) > gq(r) for r in rs) / len(rs)
+        f = sum(score(r) > gq(r) for r in rs) / len(rs)
         print(f"    n={len(rs):>3}  FA {f:.3f}  {'ok' if f <= eps + 0.05 else 'HIGH'}  {g[:50]}")
-    print("\n  Group-conditional coverage is attained, but accuracy falls because only 4 of")
-    print("  14 groups reach 5 calibration items at n=60. Reported as a limitation: the")
-    print("  Mondrian variant needs a larger calibration split than this study allocates.")
+    enough = sum(1 for v in gs.values() if len(v) >= 5)
+    print(f"\n  Only {enough} of {len(gs)} groups reach 5 calibration items at n={len(calC)};")
+    print("  the rest fall back to the global qhat. Reported as a limitation: the Mondrian")
+    print("  variant needs a larger calibration split than this study allocates.")
 
 
 if __name__ == "__main__":
