@@ -1,0 +1,61 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "239/444 asked, 239/444 right",
+    "unambiguous_direct": "65/444 asked, 379/444 right"
+  },
+  "correct_help_rate": 0.6959,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 888,
+  "unparsed": 0,
+  "scored": 888,
+  "balanced_accuracy": 0.6959,
+  "plain_accuracy_not_comparable_across_datasets": 0.6959,
+  "correct": 618,
+  "ask_rate_on_clear": 0.1464,
+  "asked_on_clear": "65/444",
+  "ask_rate_on_ambiguous": 0.5383,
+  "asked_on_ambiguous": "239/444",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "65/74",
+    "parametric": "18/74",
+    "preconditional": "5/74",
+    "referential": "73/74",
+    "sequential": "5/74",
+    "spatial": "73/74"
+  },
+  "backbone": "gpt-6-luna",
+  "dataset": "t444_gpt6",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "reasoning_effort": "none",
+  "ablation": "full",
+  "unparsed_json": "0/888",
+  "model_action_disagreed_with_its_own_count": "0/888",
+  "reported_count_disagreed_with_listed_interpretations": "0/888",
+  "num_interpretations_distribution": {
+    "0": 70,
+    "1": 584,
+    "2": 139,
+    "3": 78,
+    "4": 10,
+    "5": 5,
+    "6": 1,
+    "11": 1
+  },
+  "mean_num_interpretations_ambiguous": 1.709,
+  "mean_num_interpretations_unambiguous": 0.944,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 444,
+    "auroc": 0.7082
+  },
+  "ask_rate_ci95_on_clear": [
+    0.117,
+    0.182
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.492,
+    0.584
+  ]
+}

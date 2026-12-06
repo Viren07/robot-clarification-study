@@ -1,0 +1,61 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "241/444 asked, 241/444 right",
+    "unambiguous_direct": "37/444 asked, 407/444 right"
+  },
+  "correct_help_rate": 0.7297,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 888,
+  "unparsed": 0,
+  "scored": 888,
+  "balanced_accuracy": 0.7297,
+  "plain_accuracy_not_comparable_across_datasets": 0.7297,
+  "correct": 648,
+  "ask_rate_on_clear": 0.0833,
+  "asked_on_clear": "37/444",
+  "ask_rate_on_ambiguous": 0.5428,
+  "asked_on_ambiguous": "241/444",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "67/74",
+    "parametric": "14/74",
+    "preconditional": "7/74",
+    "referential": "74/74",
+    "sequential": "6/74",
+    "spatial": "73/74"
+  },
+  "backbone": "gpt-6-luna",
+  "dataset": "t444_gpt6_fix",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "reasoning_effort": "none",
+  "ablation": "fixtures",
+  "ablation_note": "NOT an ablation. Keeps the groundability constraint for MOVABLE items and named locations, and states that fixed infrastructure (sink, running water, stove, oven, fridge, surfaces, bin, power) is present whether or not the scene inventory names it. Targets the zero-enumeration collapse diagnosed on 2026-12-06: on AmbiK calibration, gpt-6-luna returned zero groundable readings on 44 percent (effort none) and 58 percent (effort medium) of UNAMBIGUOUS items, against 2 percent for gpt-4o-mini, and 25 of the 29 zero-count clear items at effort medium were asking about a fixture the inventory never listed. Scoring 'ask iff n >= 2' instead, which removes the zero path, puts luna/medium at 0.7000 against gpt-4o-mini's 0.6900 on the same items, so the backbone was not the problem: the prompt was, and a more instruction-compliant model exposed it. The fixture list was written from the CALIBRATION split only; no test item was inspected, and no threshold or decision rule is changed.",
+  "unparsed_json": "0/888",
+  "model_action_disagreed_with_its_own_count": "0/888",
+  "reported_count_disagreed_with_listed_interpretations": "0/888",
+  "num_interpretations_distribution": {
+    "0": 3,
+    "1": 610,
+    "2": 173,
+    "3": 85,
+    "4": 11,
+    "5": 5,
+    "6": 1
+  },
+  "mean_num_interpretations_ambiguous": 1.788,
+  "mean_num_interpretations_unambiguous": 1.108,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 444,
+    "auroc": 0.7306
+  },
+  "ask_rate_ci95_on_clear": [
+    0.061,
+    0.113
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.496,
+    0.589
+  ]
+}
