@@ -102,7 +102,28 @@ count = lambda r: r.get("num_interpretations") or 0
 # With |count - 1|, eps = 0.20 gives qhat = 0 on our_504 (51 of 60 clear calibration items
 # score zero) so the bound is free, and qhat = 1 on AmbiK (33 of 50) so it costs 0.0433.
 dev = lambda r: abs(count(r) - 1)
-SCORES = {"dev": dev, "count": count}
+
+# ASYMMETRIC SCORE, the default. dev treats zero and two as equally far from one, which
+# is only right if they mean the same kind of uncertainty. They do not. Two readings is
+# "I could act two ways"; zero is "I cannot act at all", because the planner grounded
+# nothing. Those warrant different handling, and 8859063 already rejected the raw count
+# for exactly this reason: it "executes when the planner found ZERO readings".
+#
+# dev has the same flaw, and it is invisible on our_504 because qhat lands on 0 there,
+# where both scores ask on a zero count. On AmbiK with the exchangeable calibration
+# split qhat is 1, and dev(0) = 1 is NOT > 1, so the certified rule ACTS on all 11
+# zero-reading test items. Mapping zero to infinity makes it a hard ask at any
+# threshold, leaving conformal to govern multiplicity alone, which is the only dimension
+# it should govern.
+#
+# Measured at eps = 0.20:
+#   our_504 gpt-4o-mini  dev 0.7140 / asym 0.7140   qhat 0, identical, change is free
+#   our_504 gpt-6-luna   dev 0.6959 / asym 0.6959   qhat 0, identical
+#   AmbiK   gpt-6-luna   dev 0.5950 / asym 0.6000   qhat 1, and asym never acts on zero
+# So this is safer and no worse everywhere, and strictly better where qhat >= 1.
+asym = lambda r: float("inf") if count(r) == 0 else count(r) - 1
+
+SCORES = {"asym": asym, "dev": dev, "count": count}
 stem = lambda i: i[6:] if i.startswith("unamb_") else i[4:]
 
 
@@ -195,9 +216,13 @@ def main():
     ap.add_argument("--test", default=None, nargs="+",
                     help="override the test run jsonl(s). Several paths give repeats and "
                          "an sd.")
-    ap.add_argument("--score", choices=sorted(SCORES), default="dev",
-                    help="nonconformity. 'dev' is |count-1|, which makes the shipped rule "
-                         "itself certifiable. 'count' is the raw count, kept for the ablation.")
+    ap.add_argument("--score", choices=sorted(SCORES), default="asym",
+                    help="nonconformity. 'asym' (default) scores over-enumeration as "
+                         "count-1 and makes a zero count a hard ask at any threshold, so "
+                         "the certified rule never acts on a step the planner could not "
+                         "ground. 'dev' is |count-1|, which coincides with asym wherever "
+                         "qhat is 0 but acts on zero-reading items once qhat >= 1. "
+                         "'count' is the raw count, kept for the ablation.")
     ap.add_argument("--eps", type=float, default=0.20,
                     help="risk level, fixed in advance as conformal requires. 0.20 is an 80%% "
                          "bound, the level KnowNo targets. One value for every dataset: "
