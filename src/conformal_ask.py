@@ -74,6 +74,17 @@ DEFAULTS = {
                  for i in (1, 2, 3)],
         cal_data="data/ambik/ambik_calib100_instructions.json",
         tst_data="data/ambik/ambik_sample200_instructions.json"),
+    # ambik_paired replaces the non-exchangeable calibration split. AmbiK's shipped
+    # calibration CSV is unpaired and carries a third of test200's safety share, so no
+    # conformal method can validly calibrate on it: at eps=0.20 the bound came out
+    # FA 0.2300 and failed. This draws calibration from test200's own pool, disjoint
+    # from its 100 pair indices, same build(), same type shares. See
+    # src/build_ambik_calib_paired.py and notes/. Added 2026-12-06.
+    "ambik_paired": dict(
+        cal_run=None,   # supply with --cal; no cached run exists yet
+        tst_run=[None],
+        cal_data="data/ambik/ambik_calibpaired200_instructions.json",
+        tst_data="data/ambik/ambik_sample200_instructions.json"),
 }
 
 count = lambda r: r.get("num_interpretations") or 0
@@ -194,6 +205,8 @@ def main():
                          "choosing the risk after seeing the data.")
     a = ap.parse_args()
     cfg = dict(DEFAULTS[a.dataset])
+    if a.dataset == "ambik_paired" and not (a.cal and a.test):
+        raise SystemExit("ambik_paired has no cached runs: pass --cal and --test.")
     if bool(a.cal) != bool(a.test):
         raise SystemExit("--cal and --test must be given together: a q-hat without its "
                          "matching test run certifies nothing.")

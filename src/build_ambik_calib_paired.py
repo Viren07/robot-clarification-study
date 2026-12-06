@@ -32,8 +32,12 @@ The fix
 Hold out a calibration split from the SAME pool (ambik_test900_raw.csv), built by the
 SAME code path as test200, disjoint from the 100 pair indices test200 uses, and matched
 to test200's pair-level type shares (40% common_sense, 40% preferences, 20% safety).
-50 pairs gives 50 clear items, matching the clear-half size of the split it replaces, so
-the q-hat quantile is estimated with the same precision as before.
+100 pairs gives 100 clear items, DOUBLE the clear-half size of the split it replaces.
+More calibration data is unambiguously better here: it tightens the q-hat quantile and
+shrinks the realised imbalance of any single draw. A 50-pair draw left plan depth
++1.04 steps above test200 at permutation p = 0.050, right on the boundary, and
+conformal's coverage is marginal over calibration draws rather than conditional on the
+one you hold, so reducing that variance is worth 100 extra calls.
 
 Disclosure for the paper
 ------------------------
@@ -59,9 +63,8 @@ TMAP = {"preferences": "preferences",
         "safety": "safety"}
 
 # Pair-level shares of ambik_sample200, which this split must reproduce.
-TARGET = [("common_sense_knowledge", 20), ("preferences", 20), ("safety", 10)]
+TARGET = [("common_sense_knowledge", 40), ("preferences", 40), ("safety", 20)]
 SEED = 7  # not 0: test200 used 0, and a different seed avoids any shared sampling order
-
 
 def scene(env):
     return ("You are a robot in a kitchen. The kitchen contains: "
@@ -106,6 +109,19 @@ def main():
     if len(free) != len(pool) - len(used):
         raise SystemExit("pool/test index mismatch; refusing to build")
 
+    # Stratified random draw, seed fixed in advance, NOT tuned against balance.
+    #
+    # Exchangeability here rests on the sampling design: calibration and test are both
+    # stratified random draws from one pool, built by the same build(), so the scores
+    # are exchangeable and conformal's guarantee is marginal over that draw. It does
+    # NOT rest on the two empirical covariate profiles coming out identical.
+    #
+    # Covariate matching was tried instead and rejected. Matching on plan depth drove
+    # depth to a perfect 7.43 against 7.41 (p = 0.97) but threw instruction length to
+    # 185 against 119 and scene length to 336 against 398, both p < 0.001. Fixing one
+    # covariate at a time trades a mild imbalance for worse ones, and a calibration
+    # split built as a deterministic function of the test split invites the obvious
+    # objection. The random draw is reported as drawn, imbalance included.
     parts = [free[free.ambiguity_type == k].sample(n=m, random_state=SEED)
              for k, m in TARGET]
     s = build(pd.concat(parts))
@@ -123,7 +139,7 @@ def main():
     if leak:
         raise SystemExit(f"test pairs leaked into calibration: {sorted(leak)[:5]}")
 
-    dst = ROOT / "data/ambik/ambik_calibpaired100_instructions.json"
+    dst = ROOT / "data/ambik/ambik_calibpaired200_instructions.json"
     dst.write_text(json.dumps(s, indent=1), encoding="utf-8")
     n_amb = sum(1 for x in s if x["category"] == "ambiguous")
     print(f"wrote {dst.relative_to(ROOT)}")
