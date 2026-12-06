@@ -174,17 +174,91 @@ def make_client():
     return OpenAI(), os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
 
 
+# ---------------------------------------------------------------------------
+# Backbone families, and what each will accept.
+#
+# Every number in this repo was collected on gpt-4o-mini at temperature 0. The
+# GPT-6 family changed the contract: sampling parameters and logprobs are gated
+# behind reasoning effort, and on most of the family they are unavailable at any
+# effort.
+#
+#   gpt-6-sol, gpt-6-luna, gpt-6.1-terra  accept temperature and logprobs, but
+#                                         ONLY at reasoning_effort="none"
+#   gpt-6-astra, gpt-6.1-sol, gpt-6.2-*   accept neither, at any effort
+#
+# So a method needing logprobs (KnowNo, LAP, graded conformal) cannot run on the
+# second group. We REFUSE rather than drop the parameter: a silently dropped
+# logprob request returns a plausible-looking result computed from nothing. That
+# exact failure mode already cost us a run once (the empty logit_bias fixed in
+# 0958166) and must not recur.
+#
+# This block is inert for gpt-4o* and every pre-GPT-6 model: same single
+# temperature=0.0 call as before, so existing results stay reproducible.
+# ---------------------------------------------------------------------------
+_EFFORT_NONE = re.compile(r"^gpt-6(?:-sol|-luna)\b|^gpt-6\.1-terra\b")
+_NO_SAMPLING = re.compile(r"^gpt-6-astra\b|^gpt-6\.1-(?:sol|astra)\b|^gpt-6\.2")
+_PROB_PARAMS = ("logprobs", "top_logprobs", "logit_bias")
+
+# Deviations this process was forced into. Runners should copy this into their
+# summary json so the paper reports them rather than hiding them.
+DEVIATIONS = set()
+
+
+def sampling_support(model):
+    """Return (reasoning_effort_to_send, temperature_is_accepted).
+
+    effort is None for any model that needs no effort argument.
+    """
+    if _EFFORT_NONE.match(model):
+        return "none", True
+    if _NO_SAMPLING.match(model):
+        return None, False
+    if model.startswith("gpt-6"):
+        # Unknown GPT-6 variant. Treat as restrictive: better to refuse than to
+        # collect numbers under parameters the model quietly ignored.
+        return None, False
+    return None, True
+
+
 def call(client, model, system, user, retries=6, **kw):
     delay = 2.0
+    kw = dict(kw)
+    effort, temp_ok = sampling_support(model)
+
+    if not temp_ok and any(p in kw for p in _PROB_PARAMS):
+        raise SystemExit(
+            f"{model} returns no logprobs at any reasoning effort, and this method "
+            f"requires them. Use gpt-6-sol or gpt-6-luna, which accept logprobs at "
+            f"reasoning_effort='none', or keep this method on gpt-4o-mini.")
+
+    if effort:
+        kw.setdefault("reasoning_effort", effort)
+    send_temp = temp_ok
+
     for attempt in range(retries):
         try:
+            extra = {"temperature": 0.0} if send_temp else {}
             return client.chat.completions.create(
-                model=model, temperature=0.0,
+                model=model, **extra,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": user}], **kw)
         except Exception as e:
+            msg = str(e)
+            # Published reports disagree on whether Sol and Luna really accept
+            # temperature at effort none. Settle it here, against this key, instead
+            # of guessing: drop temperature once and record the deviation. Dropping
+            # it means the planner runs at the API default of 1.0, so runs are no
+            # longer deterministic and every figure needs repeats rather than a
+            # single pass. The runner must surface this.
+            if send_temp and "temperature" in msg and "nsupported" in msg:
+                send_temp = False
+                DEVIATIONS.add(f"{model}: temperature rejected, running at API default")
+                print(f"  !! {model} rejected temperature. Falling back to the API "
+                      f"default, which is NOT deterministic. Single runs are no "
+                      f"longer reproducible; this needs repeats.")
+                continue
             if attempt == retries - 1:
                 raise
-            print(f"  API error, retrying in {delay:.0f}s: {str(e)[:120]}")
+            print(f"  API error, retrying in {delay:.0f}s: {msg[:120]}")
             time.sleep(delay)
             delay = min(delay * 2, 30)
 
