@@ -80,6 +80,36 @@ SYSTEM = ("You plan robot tasks. Reply with JSON only, no explanation and no cod
 #               no count, so its ask decision is the yes/no answer and its AUROC equals its
 #               balanced accuracy, exactly as for the Binary baseline.
 # ---------------------------------------------------------------------------------------
+RULES_FIXTURES = """You are a robot task planner operating in a household environment.
+
+The scene lists the movable items present. It is an inventory, not a full description of
+the room. Ordinary fixed infrastructure is present in a household kitchen whether or not
+the inventory names it: a sink, a tap and running water, work surfaces, a stove or hob, an
+oven, a microwave, a refrigerator, cupboards and drawers, a waste bin, and power. Treat all
+of these as available.
+
+Rules for interpretations:
+- Ground every interpretation in the movable items and the specific locations the scene
+  lists. Do not invent a movable item the scene does not list.
+- Absent fixed infrastructure is NOT a reason to withhold an interpretation. When the only
+  thing the scene fails to name is infrastructure of the kind above, proceed as though it
+  is there, and do not ask about it.
+- Output zero interpretations only when the instruction refers to a movable item, or to a
+  specific named location, that the scene does not contain, so that no reading could be
+  carried out at all. A task that merely needs water, heat, cold or a surface is groundable.
+- If exactly one interpretation is groundable, treat it as unambiguous.
+- If more than one distinct interpretation is groundable, treat it as ambiguous.
+
+Then decide:
+- If exactly one interpretation exists, output "action": "execute".
+- If zero or more than one interpretation exists, output "action": "clarify" and provide a
+  clarifying_question a human could answer to resolve it.
+
+Respond ONLY with valid JSON in this format:
+{"interpretations": [...], "num_interpretations": <int>,
+ "action": "clarify" or "execute", "clarifying_question": "..." or null}"""
+
+
 RULES_NO_GROUND = """You are a robot task planner operating in a household environment.
 
 Rules for interpretations:
@@ -214,6 +244,8 @@ SYSTEMS = {
                 "fences.\n\n" + RULES_COT,
     "enumfix": "You plan robot tasks. Reply with JSON only, no explanation and no code "
                "fences.\n\n" + RULES_ENUMFIX,
+    "fixtures": "You plan robot tasks. Reply with JSON only, no explanation and no code "
+                "fences.\n\n" + RULES_FIXTURES,
 }
 
 
@@ -244,6 +276,10 @@ def user_msg(item, scope, strip_numbers=False, ablate="full"):
         return body + ("Enumerate every distinct interpretation of THAT NEXT ACTION, then "
                        "respond with the JSON object.")
     if ablate == "enumfix":
+        return body + ("Enumerate the distinct interpretations of THAT NEXT ACTION that are "
+                       "groundable in this scene, following the rules exactly, then respond "
+                       "with the JSON object.")
+    if ablate == "fixtures":
         return body + ("Enumerate the distinct interpretations of THAT NEXT ACTION that are "
                        "groundable in this scene, following the rules exactly, then respond "
                        "with the JSON object.")
@@ -372,7 +408,7 @@ def main():
                          "numbers again. Default OFF, to match what the published baselines saw.")
     ap.add_argument("--ablate",
                     choices=["full", "no-ground", "no-scene", "cot-only", "enumfix",
-                             "opendims"],
+                             "opendims", "fixtures"],
                     default="full",
                     help="ablation arm. full is the method as published; the others remove the "
                          "groundability constraint, the scene, or the enumeration itself. "
@@ -439,6 +475,22 @@ def main():
                        "instruction's own category words, forbid listing combinations of two "
                        "open choices, and cap the LISTED readings at 6 while still reporting "
                        "the true count. Targets the blow-ups diagnosed on 2026-11-20.",
+            "fixtures": "NOT an ablation. Keeps the groundability constraint for MOVABLE "
+                        "items and named locations, and states that fixed infrastructure "
+                        "(sink, running water, stove, oven, fridge, surfaces, bin, power) is "
+                        "present whether or not the scene inventory names it. Targets the "
+                        "zero-enumeration collapse diagnosed on 2026-12-06: on AmbiK "
+                        "calibration, gpt-6-luna returned zero groundable readings on 44 "
+                        "percent (effort none) and 58 percent (effort medium) of UNAMBIGUOUS "
+                        "items, against 2 percent for gpt-4o-mini, and 25 of the 29 "
+                        "zero-count clear items at effort medium were asking about a fixture "
+                        "the inventory never listed. Scoring 'ask iff n >= 2' instead, which "
+                        "removes the zero path, puts luna/medium at 0.7000 against "
+                        "gpt-4o-mini's 0.6900 on the same items, so the backbone was not the "
+                        "problem: the prompt was, and a more instruction-compliant model "
+                        "exposed it. The fixture list was written from the CALIBRATION split "
+                        "only; no test item was inspected, and no threshold or decision rule "
+                        "is changed.",
         }[a.ablate]
     if a.scope == "instruction":
         out["NOT_COMPARABLE"] = (
