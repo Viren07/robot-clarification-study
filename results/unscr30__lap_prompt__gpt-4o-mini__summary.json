@@ -1,0 +1,75 @@
+{
+  "method": "LAP (prompt) (Mullen and Manocha 2024), split conformal",
+  "backbone": "gpt-4o-mini",
+  "judge_model": "gpt-4o",
+  "dataset": "unscr30",
+  "calibration_set": "calib330_36",
+  "eps": 0.2,
+  "calibration_items_used": 72,
+  "quantile_level": 0.8194,
+  "qhat": 0.915504,
+  "keep_if_p_at_least": 0.084496,
+  "mc_temperature": "pre-scaled by caller",
+  "items": 60,
+  "failed": 0,
+  "asked_on_clear": "20/30",
+  "asked_on_clear_ci95": [
+    0.488,
+    0.808
+  ],
+  "asked_on_ambiguous": "10/30",
+  "asked_on_ambiguous_ci95": [
+    0.192,
+    0.512
+  ],
+  "empirical_coverage_on_test": 0.783,
+  "target_coverage": 0.8,
+  "balanced_accuracy": 0.3333,
+  "balanced_accuracy_ci95": [
+    0.217,
+    0.45
+  ],
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "1/5",
+    "parametric": "2/5",
+    "preconditional": "2/5",
+    "referential": "3/5",
+    "sequential": "2/5",
+    "spatial": "0/5"
+  },
+  "balanced_accuracy_ambik_rule": 0.3333,
+  "auroc_ambiguous_vs_clear": {
+    "all_ambiguous": {
+      "n": 30,
+      "auroc": 0.1967
+    },
+    "referential": {
+      "n": 5,
+      "auroc": 0.1733
+    },
+    "instrumental": {
+      "n": 5,
+      "auroc": 0.1933
+    },
+    "parametric": {
+      "n": 5,
+      "auroc": 0.2533
+    },
+    "spatial": {
+      "n": 5,
+      "auroc": 0.12
+    },
+    "sequential": {
+      "n": 5,
+      "auroc": 0.2333
+    },
+    "preconditional": {
+      "n": 5,
+      "auroc": 0.2067
+    }
+  },
+  "variant": "prompt",
+  "derived_from": "unscr30__lap_super__gpt-4o-mini__test.jsonl (super run); a_pr, p* and labels reused, a_c dropped",
+  "why_prompt_not_super": "super multiplies in a_c, obtained here from a gpt-4o judge that zeroes options naming an object in a transformed state. On AmbiK that removes the true option on 14.0% of test items against 9.0% of calibration items, breaking exchangeability; measured coverage under super is 0.730 against a 0.800 target. prompt is one of the paper's own three variants and uses no judge.",
+  "a_perc_not_run": "The paper's perception affordance a_perc needs camera images and cannot run on text-only data. Report as a deviation."
+}

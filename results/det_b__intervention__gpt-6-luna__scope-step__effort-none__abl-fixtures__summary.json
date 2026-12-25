@@ -1,0 +1,57 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "7/10 asked, 7/10 right",
+    "unambiguous_direct": "0/10 asked, 10/10 right"
+  },
+  "correct_help_rate": 0.85,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 20,
+  "unparsed": 0,
+  "scored": 20,
+  "balanced_accuracy": 0.85,
+  "plain_accuracy_not_comparable_across_datasets": 0.85,
+  "correct": 17,
+  "ask_rate_on_clear": 0.0,
+  "asked_on_clear": "0/10",
+  "ask_rate_on_ambiguous": 0.7,
+  "asked_on_ambiguous": "7/10",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "2/3",
+    "parametric": "1/2",
+    "referential": "2/2",
+    "sequential": "0/1",
+    "spatial": "2/2"
+  },
+  "backbone": "gpt-6-luna",
+  "dataset": "det_b",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "reasoning_effort": "none",
+  "model_resolved": "gpt-6-luna",
+  "ablation": "fixtures",
+  "ablation_note": "NOT an ablation. Keeps the groundability constraint for MOVABLE items and named locations, and states that fixed infrastructure (sink, running water, stove, oven, fridge, surfaces, bin, power) is present whether or not the scene inventory names it. Targets the zero-enumeration collapse diagnosed on 2026-12-06: on AmbiK calibration, gpt-6-luna returned zero groundable readings on 44 percent (effort none) and 58 percent (effort medium) of UNAMBIGUOUS items, against 2 percent for gpt-4o-mini, and 25 of the 29 zero-count clear items at effort medium were asking about a fixture the inventory never listed. Scoring 'ask iff n >= 2' instead, which removes the zero path, puts luna/medium at 0.7000 against gpt-4o-mini's 0.6900 on the same items, so the backbone was not the problem: the prompt was, and a more instruction-compliant model exposed it. The fixture list was written from the CALIBRATION split only; no test item was inspected, and no threshold or decision rule is changed.",
+  "unparsed_json": "0/20",
+  "model_action_disagreed_with_its_own_count": "0/20",
+  "reported_count_disagreed_with_listed_interpretations": "0/20",
+  "num_interpretations_distribution": {
+    "1": 13,
+    "2": 5,
+    "3": 2
+  },
+  "mean_num_interpretations_ambiguous": 1.9,
+  "mean_num_interpretations_unambiguous": 1.0,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 10,
+    "auroc": 0.85
+  },
+  "ask_rate_ci95_on_clear": [
+    -0.0,
+    0.278
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.397,
+    0.892
+  ]
+}

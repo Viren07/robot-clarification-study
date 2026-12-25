@@ -1,0 +1,75 @@
+{
+  "method": "knowno (Ren et al. 2023), split conformal",
+  "backbone": "gpt-4o-mini",
+  "judge_model": "gpt-4o",
+  "dataset": "final294",
+  "calibration_set": "calib330_36",
+  "eps": 0.2,
+  "calibration_items_used": 72,
+  "quantile_level": 0.8194,
+  "qhat": 0.915504,
+  "keep_if_p_at_least": 0.084496,
+  "mc_temperature": 5.0,
+  "items": 588,
+  "failed": 0,
+  "asked_on_clear": "150/294",
+  "asked_on_clear_ci95": [
+    0.453,
+    0.567
+  ],
+  "asked_on_ambiguous": "116/294",
+  "asked_on_ambiguous_ci95": [
+    0.34,
+    0.451
+  ],
+  "empirical_coverage_on_test": 0.806,
+  "target_coverage": 0.8,
+  "balanced_accuracy": 0.4422,
+  "balanced_accuracy_ci95": [
+    0.403,
+    0.483
+  ],
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "21/49",
+    "parametric": "15/49",
+    "preconditional": "16/49",
+    "referential": "23/49",
+    "sequential": "8/49",
+    "spatial": "33/49"
+  },
+  "balanced_accuracy_ambik_rule": 0.4422,
+  "auroc_ambiguous_vs_clear": {
+    "all_ambiguous": {
+      "n": 294,
+      "auroc": 0.4297
+    },
+    "referential": {
+      "n": 49,
+      "auroc": 0.4863
+    },
+    "instrumental": {
+      "n": 49,
+      "auroc": 0.4781
+    },
+    "parametric": {
+      "n": 49,
+      "auroc": 0.3729
+    },
+    "spatial": {
+      "n": 49,
+      "auroc": 0.5583
+    },
+    "sequential": {
+      "n": 49,
+      "auroc": 0.2868
+    },
+    "preconditional": {
+      "n": 49,
+      "auroc": 0.3956
+    }
+  },
+  "truth_source_requested": "judge",
+  "truth_source_actually_used": "judge",
+  "calibration_items_with_no_matching_option": "27/72",
+  "calibration_mean_true_options": 1.264
+}

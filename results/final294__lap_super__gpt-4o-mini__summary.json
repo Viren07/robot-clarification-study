@@ -1,0 +1,89 @@
+{
+  "method": "LAP (super) (Mullen and Manocha 2024), split conformal",
+  "backbone": "gpt-4o-mini",
+  "judge_model": "gpt-4o",
+  "dataset": "final294",
+  "calibration_set": "calib330_36__gpt-4o-mini__truth-judge",
+  "eps": 0.2,
+  "calibration_items_used": 72,
+  "quantile_level": 0.8194,
+  "qhat": 0.918823,
+  "keep_if_p_at_least": 0.081177,
+  "mc_temperature": "pre-scaled by caller",
+  "items": 588,
+  "failed": 0,
+  "asked_on_clear": "164/294",
+  "asked_on_clear_ci95": [
+    0.501,
+    0.613
+  ],
+  "asked_on_ambiguous": "126/294",
+  "asked_on_ambiguous_ci95": [
+    0.373,
+    0.486
+  ],
+  "empirical_coverage_on_test": 0.76,
+  "target_coverage": 0.8,
+  "balanced_accuracy": 0.4354,
+  "balanced_accuracy_ci95": [
+    0.396,
+    0.473
+  ],
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "25/49",
+    "parametric": "19/49",
+    "preconditional": "16/49",
+    "referential": "27/49",
+    "sequential": "10/49",
+    "spatial": "29/49"
+  },
+  "balanced_accuracy_ambik_rule": 0.4354,
+  "auroc_ambiguous_vs_clear": {
+    "all_ambiguous": {
+      "n": 294,
+      "auroc": 0.4185
+    },
+    "referential": {
+      "n": 49,
+      "auroc": 0.4806
+    },
+    "instrumental": {
+      "n": 49,
+      "auroc": 0.4681
+    },
+    "parametric": {
+      "n": 49,
+      "auroc": 0.4072
+    },
+    "spatial": {
+      "n": 49,
+      "auroc": 0.5049
+    },
+    "sequential": {
+      "n": 49,
+      "auroc": 0.265
+    },
+    "preconditional": {
+      "n": 49,
+      "auroc": 0.3855
+    }
+  },
+  "variant": "super",
+  "mc_temperature_of_p_star": 5.0,
+  "note": "generation and p* reused from the KnowNo run so both methods see identical options",
+  "a_perc_not_run": "The paper's third affordance, perception-based a_perc (CLIP or ViLD over camera images), cannot run on text-only instruction data. This LAP is therefore a_pr x a_c only, which is weaker than the paper's full method. Report as a deviation.",
+  "true_options_source": "inherited from calib330_36__knowno_v3__gpt-4o-mini__truth-judge__calib.jsonl (truth_source=judge)",
+  "true_options_labelled_by": "judge",
+  "calib_options_with_a_c_zero": "43/288",
+  "calib_items_where_every_option_infeasible": "0/72",
+  "calib_items_where_true_option_scored_zero": "1/72",
+  "calib_a_pr_mean": 0.9056,
+  "calib_a_pr_below_0.5": "28/288",
+  "calib_items_where_a_pr_is_flat_across_options": "23/72",
+  "test_options_with_a_c_zero": "288/2352",
+  "test_items_where_every_option_infeasible": "6/588",
+  "test_items_where_true_option_scored_zero": "20/588",
+  "test_a_pr_mean": 0.9323,
+  "test_a_pr_below_0.5": "159/2352",
+  "test_items_where_a_pr_is_flat_across_options": "185/588"
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "by_ambik_type_asked_total_correct": {
+      "preferences": "0/294 asked, 0/294 right",
+      "unambiguous_direct": "0/294 asked, 294/294 right"
+    },
+    "correct_help_rate": 0.5,
+    "method": "no_help (never asks; no model call)",
+    "scored_unit": "one plan step",
+    "comparable_to_knowno_lap_lofreecp": true,
+    "total": 588,
+    "unparsed": 0,
+    "scored": 588,
+    "balanced_accuracy": 0.5,
+    "plain_accuracy_not_comparable_across_datasets": 0.5,
+    "correct": 294,
+    "ask_rate_on_clear": 0.0,
+    "asked_on_clear": "0/294",
+    "ask_rate_on_ambiguous": 0.0,
+    "asked_on_ambiguous": "0/294",
+    "ask_rate_by_ambiguity_type": {
+      "instrumental": "0/49",
+      "parametric": "0/49",
+      "preconditional": "0/49",
+      "referential": "0/49",
+      "sequential": "0/49",
+      "spatial": "0/49"
+    }
+  },
+  {
+    "by_ambik_type_asked_total_correct": {
+      "preferences": "15/294 asked, 15/294 right",
+      "unambiguous_direct": "3/294 asked, 291/294 right"
+    },
+    "correct_help_rate": 0.5204,
+    "method": "binary (AmbiK-style)",
+    "scored_unit": "one plan step",
+    "comparable_to_knowno_lap_lofreecp": true,
+    "total": 588,
+    "unparsed": 0,
+    "scored": 588,
+    "balanced_accuracy": 0.5204,
+    "plain_accuracy_not_comparable_across_datasets": 0.5204,
+    "correct": 306,
+    "ask_rate_on_clear": 0.0102,
+    "asked_on_clear": "3/294",
+    "ask_rate_on_ambiguous": 0.051,
+    "asked_on_ambiguous": "15/294",
+    "ask_rate_by_ambiguity_type": {
+      "instrumental": "1/49",
+      "parametric": "0/49",
+      "preconditional": "3/49",
+      "referential": "7/49",
+      "sequential": "1/49",
+      "spatial": "3/49"
+    }
+  }
+]

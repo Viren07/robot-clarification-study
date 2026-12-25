@@ -1,0 +1,31 @@
+{
+  "method": "provenance planner (read vs chosen, verified citations, conformal threshold on 1 - prod(1/n_alternatives))",
+  "backbone": "gpt-4o-mini",
+  "dataset": "cal60_prov",
+  "eps": 0.2,
+  "threshold": 0.5,
+  "threshold_from": "default 0.5",
+  "citation_verification": true,
+  "items": 120,
+  "parsed": 117,
+  "failed": 3,
+  "api_calls": 120,
+  "asked_on_ambiguous": "15/59",
+  "asked_on_clear": "8/58",
+  "sensitivity": 0.2542,
+  "specificity": 0.8621,
+  "balanced_accuracy": 0.5582,
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "5/9",
+    "parametric": "1/10",
+    "preconditional": "2/10",
+    "referential": "5/10",
+    "sequential": "1/10",
+    "spatial": "1/10"
+  },
+  "mean_chosen_required": {
+    "ambiguous": 0.593,
+    "clear": 0.569
+  },
+  "read_claims_downgraded_by_citation_check": 49
+}

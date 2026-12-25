@@ -1,0 +1,67 @@
+{
+  "by_ambik_type_asked_total_correct": {
+    "preferences": "56/60 asked, 56/60 right",
+    "unambiguous_direct": "54/59 asked, 5/59 right"
+  },
+  "correct_help_rate": 0.5126,
+  "method": "intervention / interpretation enumeration (ours), scope=step",
+  "scored_unit": "one plan step",
+  "comparable_to_knowno_lap_lofreecp": true,
+  "total": 120,
+  "unparsed": 1,
+  "scored": 119,
+  "balanced_accuracy": 0.509,
+  "plain_accuracy_not_comparable_across_datasets": 0.5126,
+  "correct": 61,
+  "ask_rate_on_clear": 0.9153,
+  "asked_on_clear": "54/59",
+  "ask_rate_on_ambiguous": 0.9333,
+  "asked_on_ambiguous": "56/60",
+  "ask_rate_by_ambiguity_type": {
+    "instrumental": "10/10",
+    "parametric": "9/10",
+    "preconditional": "8/10",
+    "referential": "10/10",
+    "sequential": "10/10",
+    "spatial": "9/10"
+  },
+  "backbone": "gpt-4o-mini",
+  "dataset": "cal60_opendims",
+  "scope": "step",
+  "stripped_leading_step_numbers": false,
+  "ablation": "opendims",
+  "ablation_note": "NOT an ablation. Keeps the object/location groundability constraint verbatim and adds three rules: interpretations may differ by quantity, duration, or a required prior state as well as by object or location; every alternative must be concrete, so a single reading that merely names an open dimension is forbidden; and a dimension already fixed by the instruction, the scene or an earlier step is settled and must not be enumerated. Targets the silent sub-types diagnosed on 2026-11-30, where the single-reading rate on ambiguous items is .797 parametric, .851 sequential and .716 preconditional against .014 referential.",
+  "unparsed_json": "1/120",
+  "model_action_disagreed_with_its_own_count": "1/119",
+  "reported_count_disagreed_with_listed_interpretations": "8/119",
+  "worst_count_disagreement": "amb_NP09: reported 1, listed 3",
+  "auroc_excluding_count_disagreements": {
+    "n": 56,
+    "auroc": 0.5651
+  },
+  "num_interpretations_distribution": {
+    "1": 8,
+    "2": 53,
+    "3": 46,
+    "4": 6,
+    "5": 1,
+    "6": 2,
+    "7": 1,
+    "8": 1,
+    "10": 1
+  },
+  "mean_num_interpretations_ambiguous": 2.917,
+  "mean_num_interpretations_unambiguous": 2.424,
+  "auroc_by_distance_from_one_interpretation": {
+    "n": 60,
+    "auroc": 0.5732
+  },
+  "ask_rate_ci95_on_clear": [
+    0.816,
+    0.963
+  ],
+  "ask_rate_ci95_on_ambiguous": [
+    0.841,
+    0.974
+  ]
+}
