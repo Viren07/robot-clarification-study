@@ -21,3 +21,13 @@ results/**/*ambik*
 # dry-run outputs
 results/DRYRUN/
 *DRYRUN*
+
+# The rules above key on the FILENAME containing "ambik". Runs on AmbiK items whose
+# --name does not say so slip through: calpaired_gpt6 (2026-12-06) is a planner run on
+# the AmbiK paired calibration split and its records carry AmbiK instruction text. This
+# repo is public and the AmbiK licence check is still open, so exclude by run name too.
+results/*calpaired*
+results/**/*calpaired*
+
+# scratch patch scripts from interactive sessions
+.scratch_*
